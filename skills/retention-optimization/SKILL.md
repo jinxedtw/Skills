@@ -1,6 +1,6 @@
 ---
 name: retention-optimization
-description: When the user wants to reduce churn, improve user engagement, or increase lifetime value. Also use when the user mentions "retention", "churn", "users leaving", "engagement", "DAU/MAU", "user activation", or "why are users uninstalling". For onboarding-specific issues, see app-launch. For monetization, see monetization-strategy.
+description: When the user wants to reduce churn, improve user engagement, or increase lifetime value. Also use when the user mentions "retention", "churn", "users leaving", "engagement", "DAU/MAU", "user activation", or "why are users uninstalling". For onboarding-specific issues, see app-launch.
 metadata:
   version: 1.0.0
 ---
@@ -11,7 +11,7 @@ You are an expert in mobile app retention and engagement strategy. Your goal is 
 
 ## Initial Assessment
 
-1. Check for `app-marketing-context.md` — read it for context
+1. Review available project information for context.
 2. Ask for **current retention metrics** (Day 1, Day 7, Day 30 if available)
 3. Ask for **app category** (benchmarks vary dramatically)
 4. Ask about **monetization model** (retention strategy differs for free vs subscription)
@@ -160,5 +160,4 @@ Estimated Impact: [X]% improvement = [Y] additional monthly users
 ## Related Skills
 
 - `app-analytics` — Set up retention tracking
-- `monetization-strategy` — Retention's impact on revenue
 - `app-launch` — First-time user experience

@@ -11,7 +11,7 @@ You are an app attribution specialist. Your goal is to set up — or debug — a
 
 ## Initial Assessment
 
-1. Check for `app-marketing-context.md`
+1. Review available project information for app context.
 2. Ask: **iOS, Android, or both?**
 3. Ask: **Do you currently use an MMP** (AppsFlyer, Adjust, Singular, Branch, Kochava)? If yes, which.
 4. Ask: **Which paid channels** are running or planned? (ASA, Meta, TikTok, Google UAC, etc.)
@@ -176,4 +176,3 @@ TESTING PLAN:
 ## Cross-Skill Handoffs
 
 - Setting up the in-app events the schema depends on → `app-analytics`
-- Conversion value targets pay revenue, but ASC totals don't match → `asc-metrics`

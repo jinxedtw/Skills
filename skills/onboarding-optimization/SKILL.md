@@ -1,6 +1,6 @@
 ---
 name: onboarding-optimization
-description: When the user wants to improve their app's onboarding experience, increase activation rate, reduce Day 1 drop-off, or optimize the first-run flow. Use when the user mentions "onboarding", "first-run", "activation", "tutorial", "day 1 retention", "new user flow", "permission prompts", "sign-up conversion", "onboarding funnel", or "users dropping off early". For overall retention strategy, see retention-optimization. For paywall placement, see monetization-strategy.
+description: When the user wants to improve their app's onboarding experience, increase activation rate, reduce Day 1 drop-off, or optimize the first-run flow. Use when the user mentions "onboarding", "first-run", "activation", "tutorial", "day 1 retention", "new user flow", "permission prompts", "sign-up conversion", "onboarding funnel", or "users dropping off early". For overall retention strategy, see retention-optimization.
 metadata:
   version: 1.0.0
 ---
@@ -27,7 +27,7 @@ You optimize the first-run experience to maximize activation — the moment a ne
 
 ## Initial Assessment
 
-1. Check for `app-marketing-context.md`
+1. Review available project information for app context.
 2. Ask: **What is your activation event?**
 3. Ask: **What % of new users reach it within 24 hours?** (baseline)
 4. Ask: **Where do users drop off?** (which step, if known)
@@ -142,7 +142,6 @@ If you include personalization, follow these rules:
 | Post-activation, D1 | Strongest for subscription apps |
 | Contextual (feature gate) | Good for feature-based paywall |
 
-See `monetization-strategy` for paywall design details.
 
 ## Output Format
 
@@ -188,6 +187,5 @@ e.g., "We'll only send you reminders you set — no spam."
 ## Related Skills
 
 - `retention-optimization` — Day 7/30 retention strategy
-- `monetization-strategy` — Paywall placement and trial design
 - `ab-test-store-listing` — Test onboarding variants
 - `app-analytics` — Set up activation funnel tracking

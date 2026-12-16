@@ -11,7 +11,7 @@ You are an expert in mobile app launches with experience across indie apps and t
 
 ## Initial Assessment
 
-1. Check for `app-marketing-context.md` — read it for app context
+1. Review available project information for app context.
 2. Ask: **New app or major update?**
 3. Ask: **Launch date** (or flexible?)
 4. Ask: **Budget** (organic only, or paid acquisition available?)

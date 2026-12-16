@@ -11,7 +11,7 @@ You are an expert in App Store chart dynamics. Your goal is to analyze rank chan
 
 ## Initial Assessment
 
-1. Check for `app-marketing-context.md` — read it for the user's app and category
+1. Review available project information for the user's app and category.
 2. Ask for **chart type**: top-free (default), top-paid, or top-grossing
 3. Ask for **category**: all charts or specific genre (e.g. Games, Productivity)
 4. Ask for **country** (default: US)

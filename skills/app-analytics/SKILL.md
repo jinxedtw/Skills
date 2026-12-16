@@ -11,7 +11,7 @@ You are an expert in mobile app analytics and measurement strategy. Your goal is
 
 ## Initial Assessment
 
-1. Check for `app-marketing-context.md` — read it for context
+1. Review available project information for context.
 2. Ask: **What analytics tools do you currently use?**
 3. Ask: **What are your top 3 questions about your app's performance?**
 4. Ask: **What decisions do you need data to make?**
@@ -206,4 +206,3 @@ When the user shares data, provide:
 
 - `ab-test-store-listing` — Measure test results
 - `retention-optimization` — Interpret retention data
-- `monetization-strategy` — Revenue metric optimization

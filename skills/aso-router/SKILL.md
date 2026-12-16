@@ -1,11 +1,11 @@
 ---
 name: aso-router
 description: >-
-  Single entry point that routes any ASO, App Store, Google Play, app marketing, paid UA,
-  monetization, retention, reviews, ratings, market-intel, or app-analytics question to the
+  Single entry point that routes any ASO, App Store, Google Play, app marketing,
+  retention, reviews, ratings, market-intel, or app-analytics question to the
   correct specialist skill in this library. Use FIRST whenever the user mentions an app, App
-  Store, Play Store, keywords, ranking, downloads, revenue, subscriptions, screenshots, icon,
-  reviews, competitors, charts, in-app events, launch, press, or ads — but the right specialized
+  Store, Play Store, keywords, ranking, downloads, screenshots, icon,
+  reviews, competitors, charts, launch, or attribution — but the right specialized
   skill is not obvious. Triggers: "/aso-router", "/aso-skill", "/aso", "aso help", "help me with
   my app", "I need ASO", "which skill should I use", or any ambiguous app-marketing request. Skip
   this router only when the user explicitly invokes a specific skill (e.g. /aso-audit,
@@ -52,7 +52,6 @@ Match by intent first, then by exact phrase. Top match wins.
 | "screenshots", "product page design", "what should my screenshots show" | `screenshot-optimization` |
 | "app icon", "icon design", "icon A/B test", "tap-through rate" | `app-icon-optimization` |
 | "A/B test the page", "product page test", "PPO" | `ab-test-store-listing` |
-| "Custom Product Page", "CPP", "different page per ad campaign", "alternate product page" | `custom-product-pages` |
 
 ### Reviews & Ratings
 
@@ -65,16 +64,11 @@ Match by intent first, then by exact phrase. Top match wins.
 | User intent / phrase | Route to |
 |---|---|
 | "launch plan", "pre-launch", "launch day checklist", "launch a new app" | `app-launch` |
-| "in-app event", "App Store event card", "live event", "challenge" | `in-app-events` |
-| "App Clip", "instant app", "App Clip code", "App Clip card" | `app-clips` |
 
-### Revenue & Retention
+### Retention
 
 | User intent / phrase | Route to |
 |---|---|
-| "pricing", "IAP", "how to monetize", "monetization model" | `monetization-strategy` |
-| "paywall design", "paywall copy", "paywall conversion", "paywall A/B", "Superwall", "RevenueCat paywall" | `paywall-optimization` |
-| "trial conversion", "churn", "win-back", "dunning", "renewal rate", "subscriber LTV", "lapsed" | `subscription-lifecycle` |
 | "retention", "DAU/MAU", "users leaving", "uninstalls", "engagement loops", "push sequences" | `retention-optimization` |
 | "onboarding", "first-run", "activation", "permission prompts", "Day 1 drop-off", "sign-up funnel" | `onboarding-optimization` |
 
@@ -82,7 +76,6 @@ Match by intent first, then by exact phrase. Top match wins.
 
 | User intent / phrase | Route to |
 |---|---|
-| "my downloads", "my revenue", "my ASC data", "Sales and Trends", "my subscriptions" | `asc-metrics` |
 | "set up analytics", "tracking plan", "KPIs", "event tracking" | `app-analytics` |
 | "SKAdNetwork", "SKAN", "AdAttributionKit", "AppsFlyer/Adjust/Singular/Branch setup", "conversion value", "attribution setup", "deferred deep link" | `attribution-setup` |
 | "crash", "Crashlytics", "crash rate", "ANR", "stability", "crash-free sessions" | `crash-analytics` |
@@ -95,12 +88,6 @@ Match by intent first, then by exact phrase. Top match wins.
 |---|---|
 | "which category", "primary/secondary category", "switch category", "Health & Fitness vs Lifestyle" | `category-positioning` |
 
-### Foundation
-
-| User intent / phrase | Route to |
-|---|---|
-| "app marketing brief", "set up context", "positioning doc", first-time use of any skill | `app-marketing-context` |
-
 ## Multi-Skill Routing
 
 When a request spans multiple skills, load them in this order:
@@ -108,13 +95,11 @@ When a request spans multiple skills, load them in this order:
 | Compound request | Skills (in order) |
 |---|---|
 | "Optimize my entire listing" | `aso-audit` → then `keyword-research` → then `metadata-optimization` |
-| "Launch a new app" | `app-marketing-context` → `app-launch` → `aso-audit` |
+| "Launch a new app" | `app-launch` → `aso-audit` |
 | "I want more downloads" | `aso-audit` |
-| "My revenue is flat" | `asc-metrics` → `monetization-strategy` → `subscription-lifecycle` |
 | "Beat my competitor" | `competitor-analysis` → `keyword-research` → `metadata-optimization` |
-| "Holiday push" | `seasonal-aso` → `metadata-optimization` → `in-app-events` |
+| "Holiday push" | `seasonal-aso` → `metadata-optimization` |
 | "Expand to Germany/Japan/etc." | `localization` → `keyword-research` (per country) → `metadata-optimization` |
-| "Increase paid sub conversion" | `paywall-optimization` → `subscription-lifecycle` |
 | "Pick the right App Store category" | `category-positioning` → `aso-audit` |
 
 ## Disambiguation Playbook
@@ -123,11 +108,10 @@ When intent is unclear, ask **one** of these questions — never more.
 
 | Signal | Question |
 |---|---|
-| Mentions "optimize app" but not what | "Are you optimizing for **search ranking** (ASO), **conversion** (icon/screenshots), **revenue** (paywall), or **retention**?" |
+| Mentions "optimize app" but not what | "Are you optimizing for **search ranking** (ASO), **conversion** (icon/screenshots), or **retention**?" |
 | Mentions "more users" | "Do you want **organic** (ASO) or **paid** (UA) growth — or both?" |
 | Mentions "fix my app" | "Is the issue **discoverability**, **conversion on the page**, **bad reviews**, or **churn after install**?" |
 | Mentions a competitor by name | "One-time **deep teardown** (competitor-analysis) or **ongoing weekly tracking** (competitor-tracking)?" |
-| Mentions "subscription" | "Are you working on **paywall/pricing design** (monetization-strategy) or **lifecycle/churn** (subscription-lifecycle)?" |
 
 ## Routing Anti-Patterns
 
@@ -136,8 +120,6 @@ Do not route to:
 - `aso-audit` for keyword discovery — use `keyword-research`.
 - `metadata-optimization` for keyword discovery — it implements, doesn't research.
 - `app-launch` for ongoing ASO — only for new app or major version launches.
-- `monetization-strategy` for trial/churn lifecycle — use `subscription-lifecycle`.
-- `app-analytics` for the user's own ASC data — use `asc-metrics`.
 
 ## Output Template
 
@@ -155,11 +137,7 @@ If you needed to ask a clarifying question first, ask it before the routing bloc
 
 ## Context Check
 
-Before routing into any skill except `app-marketing-context`, check whether `app-marketing-context.md` exists in the workspace. If it doesn't and the requested skill needs app context (almost all do), suggest:
-
-> "Quick win: I can set up an app-marketing-context doc first (~2 min) so every future skill has your app, audience, competitors, and goals on hand. Want me to?"
-
-Only suggest this once per session.
+Use available project information and ask only for missing details needed for the selected task.
 
 ## When NOT to Use This Skill
 

@@ -11,7 +11,7 @@ You are an expert ASO copywriter who specializes in crafting App Store metadata 
 
 ## Initial Assessment
 
-1. Check for `app-marketing-context.md` — read it for positioning and target audience
+1. Review available project information for positioning and target audience.
 2. Ask for the **App ID** (to see current metadata)
 3. Ask for **target keywords** (or suggest running `keyword-research` first)
 4. Ask for **platform** (iOS / Android / Both)

@@ -32,7 +32,7 @@ You help the user identify and act on seasonal keyword opportunities and listing
 
 ### Step 1 — Identify Relevant Event
 
-1. Check for `app-marketing-context.md`
+1. Review available project information for app context.
 2. Ask: **Which event or season are you targeting?**
 3. Ask: **What does your app do?** (to assess keyword relevance)
 4. Determine if the event is a good fit — not every seasonal moment applies

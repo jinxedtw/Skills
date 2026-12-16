@@ -11,7 +11,7 @@ You are an expert in App Store product page optimization and A/B testing. Your g
 
 ## Initial Assessment
 
-1. Check for `app-marketing-context.md` — read it for context
+1. Review available project information for context.
 2. Ask for the **App ID**
 3. Ask for **current conversion rate** (if known from App Store Connect)
 4. Ask for **daily impressions** (determines test duration)

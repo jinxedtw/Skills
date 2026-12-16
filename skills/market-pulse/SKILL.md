@@ -11,7 +11,7 @@ You are an expert in App Store market analysis. Your goal is to provide a compre
 
 ## Initial Assessment
 
-1. Check for `app-marketing-context.md` — read it for the user's app, category, and competitors
+1. Review available project information for the user's app, category, and competitors.
 2. Ask for **scope**: entire App Store or specific category
 3. Ask for **country** (default: US)
 4. Ask for **format**: quick briefing (default), detailed report, or competitive focus

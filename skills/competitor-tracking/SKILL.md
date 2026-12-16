@@ -20,7 +20,7 @@ You set up and run ongoing competitor surveillance — catching metadata changes
 
 ## Setup: Define Your Watchlist
 
-1. Check for `app-marketing-context.md`
+1. Review available project information for app context.
 2. Ask: **Who are your top 3–5 competitors?** (get App IDs if possible)
 3. Ask: **How often do you want to review?** (weekly recommended)
 4. Ask: **What are you most concerned about?** (keywords, ratings, creative, pricing)
