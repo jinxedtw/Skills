@@ -21,7 +21,15 @@ adsdk 在 TradPlus `init` 时 `Class.forName("com.tp.compareprice.ComparePriceUt
 
 ---
 
-## 3. TradPlus「加载adapter文件发生错误：exception admob」
+## 3. TradPlus 原生报「初始化广告位或 load 时未传入 Activity」（错误码 20）
+
+**只能改 adsdk，宿主改不了。** 原生 `showAd(ViewGroup, …)` 不能再传 Activity，创建 `TPNative` 必须用前台 Activity；插屏/激励可在 `showAd(Activity, …)` 补传，所以同样用 Application 时往往只有 nav 爆。
+
+adsdk 已用 `AppObserver.currentActivity()` 创建；打含 `tradplus` 的新 AAR 替换宿主 `libs/adSdk-*.aar`。无前台 Activity 时会失败并打日志，需在有 Activity 后再 `loadAd`。
+
+---
+
+## 4. TradPlus「加载adapter文件发生错误：exception admob」
 
 Adapter 版本没对上主包，或用了空壳坐标（如 `tradplus-googlex:2.66.4.42.1.1.100`）。空壳 AAR 只有 `app_name`，没有 `GoogleInitManager`。
 
@@ -29,7 +37,7 @@ Adapter 版本没对上主包，或用了空壳坐标（如 `tradplus-googlex:2.
 
 ---
 
-## 4. 启动即崩：TTMultiProvider
+## 5. 启动即崩：TTMultiProvider
 
 ```
 java.lang.RuntimeException: Unable to get provider
@@ -48,7 +56,7 @@ Pangle Global SDK ≥ 4.1.0.0 已删除该类。旧 TradPlus pangle adapter 仍�
 
 ---
 
-## 5. Manifest merger：AudienceNetworkActivity configChanges
+## 6. Manifest merger：AudienceNetworkActivity configChanges
 
 ```
 Attribute activity#com.facebook.ads.AudienceNetworkActivity@configChanges
@@ -70,7 +78,7 @@ from audience-network-sdk 与 tradplus-facebook 冲突
 
 ---
 
-## 6. Manifest merger：Vungle warren receiver
+## 7. Manifest merger：Vungle warren receiver
 
 **不要预加。** 只有 Manifest merger 真的报旧 `tradplus-vunglex` 的 Vungle 6.x 类时才 `tools:node="remove"`：
 
@@ -81,7 +89,7 @@ MAX + Vungle 7（`com.vungle.ads`）不需要这两行。Vungle 7 包名已经�
 
 ---
 
-## 7. 原生广告隔次失败（TradPlus）
+## 8. 原生广告隔次失败（TradPlus）
 
 TradPlus 同一广告位是 **全局单例**。adsdk 必须按 `unitId` 复用 `TPNative`，展示后在同一实例 `loadAd()`，禁止再 `new`。
 
@@ -92,7 +100,7 @@ TradPlus 同一广告位是 **全局单例**。adsdk 必须按 `unitId` 复用 `
 
 ---
 
-## 8. 有缓存但不展示 / platform 写错
+## 9. 有缓存但不展示 / platform 写错
 
 `resolvePlatform`：
 
@@ -103,7 +111,7 @@ TradPlus 同一广告位是 **全局单例**。adsdk 必须按 `unitId` 复用 `
 
 ---
 
-## 9. 运行时包名校验失败
+## 10. 运行时包名校验失败
 
 ```properties
 package_name = com.test.app,{正式applicationId}
@@ -113,7 +121,7 @@ package_name = com.test.app,{正式applicationId}
 
 ---
 
-## 10. 凭证与 enable_platform 不一致
+## 11. 凭证与 enable_platform 不一致
 
 AAR 里有该平台代码，但 AdCallback 对应字段为空：MAX / TopOn / TradPlus 会打日志后 `init` 直接 return。
 
@@ -121,19 +129,19 @@ AAR 里有该平台代码，但 AdCallback 对应字段为空：MAX / TopOn / Tr
 
 ---
 
-## 11. namespace / 公开 API 对不上
+## 12. namespace / 公开 API 对不上
 
 公开 API 包 = `{namespace}open`。Manifest `android:value` 必须等于打包时的 `namespace`。换 AAR 后类名会变，宿主 import 必须跟着改，不要沿用上一份 AAR 的混淆名。
 
 ---
 
-## 12. AdMob 原生布局
+## 13. AdMob 原生布局
 
 **仅启用 AdMob 时**根节点才必须是 `NativeAdView`、媒体 `MediaView`。未接 AdMob：`adMobLayoutResId = 0`，不要为了 NativeAdView 去加 `play-services-ads`。其它平台走 `otherLayoutResId`，媒体用 `FrameLayout`。同一 `NativeType` 下控件 ID 保持一致。
 
 ---
 
-## 13. 切走平台时漏删专用逻辑
+## 14. 切走平台时漏删专用逻辑
 
 | 逻辑 | 属于 | 切走才删 |
 |------|------|----------|

@@ -46,7 +46,7 @@ disable-model-invocation: false
 - [ ] AdCallbackImp：凭证已填；广告位 val 定义在实现类上；未启用平台返回空串
 - [ ] 宿主 AdManager 只做门面+标志位，没有重复的 AdPlace enum / NativeType IntDef
 - [ ] adConfig.json（测试+正式）广告位 platform 规则正确
-- [ ] 原生布局：仅 AdMob 才写 NativeAdView / adMobLayoutResId；其它平台 otherLayout，未接 AdMob 传 0
+- [ ] 原生布局：仅 AdMob 才写 Next-Gen `NativeAdView` / adMobLayoutResId；其它平台 otherLayout，未接 AdMob 传 0；已设 `admobAppId`
 - [ ] Manifest meta-data 与 namespace 一致；合并冲突已处理
 - [ ] ProGuard 已 keep 仍在使用的平台 + AdCallbackImp + {namespace}open
 - [ ] 埋点与启动页/冷热启动逻辑已迁徙，未误删仍在用的平台专用逻辑
@@ -76,6 +76,7 @@ MAX 测试 Key / 测试广告位 / 本地 `adConfig.json` 模板见 [reference-d
 | **MAX SDK Key** | 目标含 `max` | **不要问**，用 [reference-defaults.md](reference-defaults.md) 测试 Key |
 | **MAX 广告位 ID** | 目标含 `max` | **不要问**，用文档里的测试 unit id 写入 `adConfig.json` |
 | **TopOn App ID + App Key** | 目标含 `topon` | `getToponAppId()` / `getToponAppKey()` |
+| **AdMob App ID** | 目标含 `admob` | `admobAppId`（GMA Next-Gen 初始化；Manifest `APPLICATION_ID` 仍留给 UMP） |
 | **TradPlus App ID** | 目标含 `tradplus` | `getTradplusAppId()` |
 
 凭证非空才算齐。未启用的平台不要向运营要 ID，AdCallback 留空串。  

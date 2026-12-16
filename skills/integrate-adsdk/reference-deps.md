@@ -8,11 +8,21 @@
 
 ### AdMob（`enable_platform` 含 `admob`）
 
-打包脚本会打印 AdMob SDK + `admob_mediation` Adapter。
+打包脚本会打印 GMA Next-Gen SDK + UMP + `admob_mediation` Adapter。
 
 ```kotlin
-implementation("com.google.android.gms:play-services-ads:{version}")
+implementation("com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:{version}")
+implementation("com.google.android.ump:user-messaging-platform:{version}")
+
+// 中介 Adapter 仍会拉旧包，必须全局排除
+configurations.configureEach {
+    exclude(group = "com.google.android.gms", module = "play-services-ads")
+    exclude(group = "com.google.android.gms", module = "play-services-ads-lite")
+}
 ```
+
+`AdCallback.admobAppId` 必填（与 Manifest `com.google.android.gms.ads.APPLICATION_ID` 同值）。
+原生布局根节点：`com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdView`。
 
 常见额外仓库（有对应中介才加）：
 
