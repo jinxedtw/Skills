@@ -160,4 +160,3 @@ These are your unique advantages — protect them.
 - `metadata-optimization` — Implement competitive insights into your metadata
 - `screenshot-optimization` — Redesign based on competitive creative analysis
 - `aso-audit` — Audit your own listing with competitive context
-- `ua-campaign` — Competitive paid acquisition strategy

@@ -161,5 +161,4 @@ Estimated Impact: [X]% improvement = [Y] additional monthly users
 
 - `app-analytics` — Set up retention tracking
 - `monetization-strategy` — Retention's impact on revenue
-- `review-management` — Retention issues surface in reviews
 - `app-launch` — First-time user experience

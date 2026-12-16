@@ -165,6 +165,4 @@ Suggest the user run this skill weekly for trend tracking:
 - `market-movers` — Deep dive into specific chart rank changes
 - `keyword-research` — Explore trending keywords further
 - `competitor-analysis` — Analyze specific competitors spotted in movers
-- `app-store-featured` — Strategy for getting featured based on current patterns
 - `app-launch` — Time launches based on market dynamics
-- `ua-campaign` — Adjust spend based on category benchmarks

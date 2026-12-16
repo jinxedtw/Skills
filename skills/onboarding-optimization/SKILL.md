@@ -191,4 +191,3 @@ e.g., "We'll only send you reminders you set — no spam."
 - `monetization-strategy` — Paywall placement and trial design
 - `ab-test-store-listing` — Test onboarding variants
 - `app-analytics` — Set up activation funnel tracking
-- `rating-prompt-strategy` — When to ask for a rating post-activation

@@ -1,6 +1,6 @@
 ---
 name: app-clips
-description: When the user wants to implement, optimize, or use App Clips for app discovery and conversion. Use when the user mentions "App Clip", "app clip code", "mini app", "instant app", "App Clip card", "App Clip link", "no download required", "instant experience", or wants to understand how App Clips appear in App Store search. For general App Store discoverability, see aso-audit. For marketing campaigns, see ua-campaign.
+description: When the user wants to implement, optimize, or use App Clips for app discovery and conversion. Use when the user mentions "App Clip", "app clip code", "mini app", "instant app", "App Clip card", "App Clip link", "no download required", "instant experience", or wants to understand how App Clips appear in App Store search. For general App Store discoverability, see aso-audit.
 metadata:
   version: 1.0.0
 ---
@@ -159,5 +159,3 @@ App Store Connect:
 
 - `aso-audit` — Clip discoverability depends on main app ASO
 - `onboarding-optimization` — Apply same "value-first" principles to Clip experience
-- `ua-campaign` — Drive traffic to App Clip URLs in paid campaigns
-- `app-store-featured` — App Clips can support featuring eligibility

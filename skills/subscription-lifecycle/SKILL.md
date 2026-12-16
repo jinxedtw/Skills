@@ -203,4 +203,3 @@ Priority action:
 - `retention-optimization` — Engagement strategy to reduce voluntary churn
 - `app-analytics` — Track the metrics above with Firebase + RevenueCat
 - `onboarding-optimization` — Fix early-stage drop-off that prevents trial starts
-- `rating-prompt-strategy` — Satisfied subscribers are your best raters

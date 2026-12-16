@@ -1,6 +1,6 @@
 ---
 name: custom-product-pages
-description: When the user wants to design, deploy, or measure Apple Custom Product Pages (CPP) — the alternate App Store product pages with different screenshots, preview videos, and promo text shown to users coming from specific URLs (typically ad campaigns or social posts). Use when the user mentions "Custom Product Page", "CPP", "alternate product page", "App Store URL variant", "ASA CPP", "campaign-specific landing page", "product page per audience", "App Store Connect CPP", "ppoUrl", "?cpp=" parameter, or "show different screenshots to different ad audiences". For App Store A/B tests on the default page, see ab-test-store-listing. For paid ad campaigns that route to CPPs, see apple-search-ads or ua-campaign.
+description: When the user wants to design, deploy, or measure Apple Custom Product Pages (CPP) — the alternate App Store product pages with different screenshots, preview videos, and promo text shown to users coming from specific URLs (typically ad campaigns or social posts). Use when the user mentions "Custom Product Page", "CPP", "alternate product page", "App Store URL variant", "ASA CPP", "campaign-specific landing page", "product page per audience", "App Store Connect CPP", "ppoUrl", "?cpp=" parameter, or "show different screenshots to different ad audiences". For App Store A/B tests on the default page, see ab-test-store-listing.
 metadata:
   version: 1.0.0
 ---
@@ -146,7 +146,4 @@ Cross-reference with MMP / ASA / Meta to tie CPP performance to upstream campaig
 ## Cross-Skill Handoffs
 
 - A/B testing the default product page → `ab-test-store-listing`
-- ASA campaigns that route to these CPPs → `apple-search-ads`
-- Meta/TikTok/Google ads that route to these CPPs → `ua-campaign`
 - Designing the screenshot variants for each CPP → `screenshot-optimization`
-- Designing the preview video variants → `app-preview-video`

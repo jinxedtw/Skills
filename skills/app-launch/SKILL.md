@@ -1,6 +1,6 @@
 ---
 name: app-launch
-description: When the user wants to plan a launch strategy for a new app or major update. Also use when the user mentions "app launch", "launch plan", "launch checklist", "pre-launch", "launch day", or "how to launch my app". For ongoing ASO after launch, see aso-audit. For paid acquisition during launch, see ua-campaign.
+description: When the user wants to plan a launch strategy for a new app or major update. Also use when the user mentions "app launch", "launch plan", "launch checklist", "pre-launch", "launch day", or "how to launch my app". For ongoing ASO after launch, see aso-audit.
 metadata:
   version: 1.0.0
 ---
@@ -70,7 +70,7 @@ You are an expert in mobile app launches with experience across indie apps and t
 - [ ] Prepare launch day social posts
 - [ ] Brief beta testers on review timing
 - [ ] Set up App Store Connect for phased release (or immediate)
-- [ ] Prepare Apple Search Ads campaign (run `ua-campaign`)
+- [ ] Prepare Apple Search Ads campaign
 
 ### Launch Day
 
@@ -84,7 +84,7 @@ You are an expert in mobile app launches with experience across indie apps and t
 
 **Throughout the Day:**
 - [ ] Monitor App Store Connect for download numbers
-- [ ] Respond to every review (run `review-management`)
+- [ ] Respond to every review
 - [ ] Engage with social media mentions
 - [ ] Monitor crash reports
 - [ ] Share milestones ("We hit #X in [category]!")
@@ -101,7 +101,7 @@ You are an expert in mobile app launches with experience across indie apps and t
 - [ ] Monitor keyword rankings (are you indexing?)
 - [ ] Adjust Apple Search Ads bids based on performance
 - [ ] Follow up with press who didn't respond
-- [ ] Submit to App Store editorial for featuring (run `app-store-featured`)
+- [ ] Submit to App Store editorial for featuring
 - [ ] Analyze first-week metrics and adjust
 
 ### Month 1 After Launch
@@ -148,6 +148,3 @@ Provide a complete, dated checklist the user can follow. Include:
 - `keyword-research` — Pre-launch keyword strategy
 - `metadata-optimization` — Craft launch metadata
 - `screenshot-optimization` — Design launch screenshots
-- `ua-campaign` — Paid acquisition for launch
-- `app-store-featured` — Editorial featuring strategy
-- `review-management` — Handle launch-day reviews

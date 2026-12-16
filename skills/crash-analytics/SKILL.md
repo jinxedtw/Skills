@@ -143,7 +143,7 @@ Use phased releases to catch crashes before full rollout:
 1. Identify the app version where crash-related 1-stars appeared
 2. Fix the crash
 3. Reply to each crash-related review: "Fixed in version X.X — please update"
-4. After update ships, use `rating-prompt-strategy` to recover rating
+4. After the update ships, monitor ratings for signs of recovery.
 
 ## Output Format
 
@@ -175,7 +175,4 @@ Action Plan:
 ## Related Skills
 
 - `app-analytics` — Full analytics stack; Crashlytics is one piece
-- `rating-prompt-strategy` — Recover rating after fixing crash-driven 1-stars
-- `review-management` — Respond to crash-related reviews
 - `retention-optimization` — Crashes on Day 1 destroy retention metrics
-- `app-store-featured` — Crash rate > 2% disqualifies editorial featuring

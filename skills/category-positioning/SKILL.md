@@ -166,5 +166,4 @@ SWITCH PLAN (if changing):
 - After category set, audit the rest of the listing → `aso-audit`
 - Compete against the new category's top apps → `competitor-analysis`
 - Track your category chart rank weekly → `market-movers`
-- Editorial featuring strategy in chosen category → `app-store-featured`
 - Localized category choice per market → `localization`

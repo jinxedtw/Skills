@@ -181,5 +181,4 @@ The agent will use `get_app`, `get_app_keywords`, `get_app_reviews` to produce t
 - `competitor-analysis` — Deep one-time competitive strategy
 - `keyword-research` — Act on the keyword gaps you find
 - `market-movers` — Catch chart-level competitor movements automatically
-- `apple-search-ads` — Respond to competitor keyword moves with ASA bids
 - `aso-audit` — Run on yourself after finding competitive gaps

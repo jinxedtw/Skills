@@ -114,10 +114,10 @@ Unlike iOS, Play ratings are **never reset** — every rating ever given counts.
 **To improve your rating:**
 1. Respond to every 1–3 star review (boosts score algorithmically)
 2. Reply invites re-rating — users can update their review
-3. Use `review-management` skill for response templates
+3. Use `reply-user-review` to draft individual replies.
 4. Fix the issues mentioned in low ratings and reply: "Fixed in version X.X"
 
-**Rating prompt timing** (see also `rating-prompt-strategy` skill):
+**Rating prompt timing**:
 - Prompt after a clear success moment, not on cold open
 - Use the Play In-App Review API: `ReviewManager.requestReviewFlow()`
 
@@ -191,7 +191,5 @@ Top 3 improvements:
 
 - `aso-audit` — iOS-focused audit (compare approaches)
 - `metadata-optimization` — iOS metadata (different field rules)
-- `review-management` — Respond to Play reviews to recover rating
-- `rating-prompt-strategy` — In-App Review API timing and strategy
 - `ab-test-store-listing` — Play Experiments methodology
 - `localization` — Per-language listing optimization

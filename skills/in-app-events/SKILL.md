@@ -172,5 +172,4 @@ Week 4:  [Event name] — [type] — [dates]
 
 - `seasonal-aso` — Align event timing with keyword seasonal peaks
 - `screenshot-optimization` — Apply same visual best practices to event images
-- `app-store-featured` — Events increase editorial feature eligibility
 - `retention-optimization` — Track re-engagement lift from events

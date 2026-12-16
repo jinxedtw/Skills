@@ -154,4 +154,3 @@ Compare trial rate and trial→sub rate period over period → use `monetization
 - `monetization-strategy` — Improve subscription conversion and paywall
 - `retention-optimization` — Reduce churn using the metrics as input
 - `localization` — Expand top-performing markets seen in country data
-- `ua-campaign` — Validate whether paid installs show in downloads spike

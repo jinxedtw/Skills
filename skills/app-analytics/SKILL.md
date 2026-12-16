@@ -207,4 +207,3 @@ When the user shares data, provide:
 - `ab-test-store-listing` — Measure test results
 - `retention-optimization` — Interpret retention data
 - `monetization-strategy` — Revenue metric optimization
-- `ua-campaign` — Attribution and UA metrics

@@ -50,7 +50,6 @@ Match by intent first, then by exact phrase. Top match wins.
 | User intent / phrase | Route to |
 |---|---|
 | "screenshots", "product page design", "what should my screenshots show" | `screenshot-optimization` |
-| "App Preview video", "promo video", "30 second app video", "video script", "Play Store video" | `app-preview-video` |
 | "app icon", "icon design", "icon A/B test", "tap-through rate" | `app-icon-optimization` |
 | "A/B test the page", "product page test", "PPO" | `ab-test-store-listing` |
 | "Custom Product Page", "CPP", "different page per ad campaign", "alternate product page" | `custom-product-pages` |
@@ -59,25 +58,15 @@ Match by intent first, then by exact phrase. Top match wins.
 
 | User intent / phrase | Route to |
 |---|---|
-| "respond to reviews", "negative reviews", "review sentiment", "reply templates" | `review-management` |
-| "low rating", "rating dropped", "ask for reviews", "SKStoreReviewRequest", "In-App Review API" | `rating-prompt-strategy` |
+| "respond to reviews", "reply to a negative review" | `reply-user-review` |
 
 ### Growth & Launch
 
 | User intent / phrase | Route to |
 |---|---|
 | "launch plan", "pre-launch", "launch day checklist", "launch a new app" | `app-launch` |
-| "get featured", "App of the Day", "Today tab", "Apple editorial" | `app-store-featured` |
 | "in-app event", "App Store event card", "live event", "challenge" | `in-app-events` |
-| "press", "PR", "TechCrunch", "press release", "press kit", "Product Hunt" | `press-and-pr` |
 | "App Clip", "instant app", "App Clip code", "App Clip card" | `app-clips` |
-
-### Paid UA
-
-| User intent / phrase | Route to |
-|---|---|
-| "Apple Search Ads", "ASA", "Search tab ads", "CPT", "TTR", "Search Match", "ASA bidding" | `apple-search-ads` |
-| "Meta ads", "TikTok ads", "Google UAC", "user acquisition", "paid UA", "cost per install" | `ua-campaign` |
 
 ### Revenue & Retention
 
@@ -100,15 +89,11 @@ Match by intent first, then by exact phrase. Top match wins.
 | "chart movers", "top gainers", "rank changes", "breakout apps", "new chart entries" | `market-movers` |
 | "market briefing", "what's happening on the App Store", "weekly market report", "state of market" | `market-pulse` |
 
-### Strategy & Recovery
+### Strategy
 
 | User intent / phrase | Route to |
 |---|---|
 | "which category", "primary/secondary category", "switch category", "Health & Fitness vs Lifestyle" | `category-positioning` |
-| "app rejected", "App Review rejection", "guideline 4.3", "5.1.1", "appeal", "Resolution Center" | `app-rejection-recovery` |
-| "referral program", "invite a friend", "K-factor", "give X get X", "viral loop" | `referral-program` |
-| "TikTok creators", "UGC", "influencer", "Spark Ads", "creator brief", "seeding" | `creator-ugc-marketing` |
-| "web to app", "Stripe before app", "smart app banner", "quiz funnel", "web payment + app" | `web-to-app-funnel` |
 
 ### Foundation
 
@@ -124,18 +109,13 @@ When a request spans multiple skills, load them in this order:
 |---|---|
 | "Optimize my entire listing" | `aso-audit` → then `keyword-research` → then `metadata-optimization` |
 | "Launch a new app" | `app-marketing-context` → `app-launch` → `aso-audit` |
-| "I want more downloads" | `aso-audit` first; if paid, also `ua-campaign` |
+| "I want more downloads" | `aso-audit` |
 | "My revenue is flat" | `asc-metrics` → `monetization-strategy` → `subscription-lifecycle` |
-| "I'm getting bad reviews" | `review-management` + `rating-prompt-strategy`; if root cause is product, add `crash-analytics` or `onboarding-optimization` |
 | "Beat my competitor" | `competitor-analysis` → `keyword-research` → `metadata-optimization` |
 | "Holiday push" | `seasonal-aso` → `metadata-optimization` → `in-app-events` |
 | "Expand to Germany/Japan/etc." | `localization` → `keyword-research` (per country) → `metadata-optimization` |
-| "Launch with paid + creator" | `app-launch` → `creator-ugc-marketing` → `ua-campaign` → `attribution-setup` |
 | "Increase paid sub conversion" | `paywall-optimization` → `subscription-lifecycle` |
-| "App got rejected" | `app-rejection-recovery` (then post-fix: `aso-audit`) |
-| "Build a quiz funnel for my app" | `web-to-app-funnel` → `attribution-setup` → `paywall-optimization` (in-app fallback) |
 | "Pick the right App Store category" | `category-positioning` → `aso-audit` |
-| "Run ads with different landing pages" | `custom-product-pages` → `apple-search-ads` (and/or `ua-campaign`) |
 
 ## Disambiguation Playbook
 
@@ -147,9 +127,7 @@ When intent is unclear, ask **one** of these questions — never more.
 | Mentions "more users" | "Do you want **organic** (ASO) or **paid** (UA) growth — or both?" |
 | Mentions "fix my app" | "Is the issue **discoverability**, **conversion on the page**, **bad reviews**, or **churn after install**?" |
 | Mentions a competitor by name | "One-time **deep teardown** (competitor-analysis) or **ongoing weekly tracking** (competitor-tracking)?" |
-| Mentions "Apple Search Ads" + "Meta/TikTok" | "Want to focus on **Apple Search Ads only** (apple-search-ads) or **all paid channels** (ua-campaign)?" |
 | Mentions "subscription" | "Are you working on **paywall/pricing design** (monetization-strategy) or **lifecycle/churn** (subscription-lifecycle)?" |
-| Mentions "ratings" | "Do you want to **respond to existing reviews** (review-management) or **prompt more new ratings** (rating-prompt-strategy)?" |
 
 ## Routing Anti-Patterns
 
@@ -158,7 +136,6 @@ Do not route to:
 - `aso-audit` for keyword discovery — use `keyword-research`.
 - `metadata-optimization` for keyword discovery — it implements, doesn't research.
 - `app-launch` for ongoing ASO — only for new app or major version launches.
-- `ua-campaign` for Apple Search Ads deep dives — use `apple-search-ads`.
 - `monetization-strategy` for trial/churn lifecycle — use `subscription-lifecycle`.
 - `app-analytics` for the user's own ASC data — use `asc-metrics`.
 
