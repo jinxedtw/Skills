@@ -23,7 +23,6 @@ Android-Skills/
 | [skills/appllama-app-design-skill](skills/appllama-app-design-skill/SKILL.md) | AppLlama 应用界面设计 |
 | [skills/appllama-usage](skills/appllama-usage/SKILL.md) | AppLlama 使用流程 |
 | [skills/logo-design](skills/logo-design/SKILL.md) | Logo 设计流程与参考库 |
-| skills/aso-* 等 40 个目录 | ASO：关键词、元数据、截图、投放、留存等 |
 
 上游：
 
