@@ -21,7 +21,7 @@ from session import Session
 import config
 
 HERE=Path(__file__).resolve().parent
-MENU='列表 list · 历史 history · 初始化 init · 发包/打包 pack · 检查 check · 配置 config · 签名 sign <输出目录> · 帮助 help'
+MENU='列表 list · 历史 history · 初始化 init · 发包/打包 pack · 检查 check · 配置 config · 签名 sign <项目> --output-dir <远端目录> --local-dir <本地目录> · 帮助 help'
 
 
 def registry(path,action,name=None,patch=None,*extra):
@@ -46,9 +46,12 @@ def parse(argv):
     parser=Parser(prog='remote.py '+kind)
     if kind=='sign':
         parser.allow_abbrev=False
-        group=parser.add_mutually_exclusive_group()
-        group.add_argument('directory',nargs='?')
-        group.add_argument('--output-dir')
+        parser.add_argument('project',nargs='?')
+        parser.add_argument('--server')
+        parser.add_argument('--file',type=Path,default=BASE/'build-services.json')
+        parser.add_argument('--output-dir')
+        parser.add_argument('--local-dir')
+        parser.add_argument('--resume-sha256')
         parser.add_argument('--filename',default='release.jks')
         parser.add_argument('--alias',default='release')
         parser.add_argument('--check-only',action='store_true')
@@ -156,7 +159,7 @@ def execute(a):
     if inspecting:
         require(project.get('initialized'),'initialize_first')
         require(not any(getattr(a,k,None) for k in ('target','server','mode','directory','config_dir','repository','branch','docs','auth')),'invalid_arguments')
-    if kind in ('init','config') and not (a.skip_sign or a.plan or a.status):
+    if (kind=='init' or (kind=='config' and not project.get('initialized'))) and not (a.skip_sign or a.plan or a.status):
         source=project.get('config_sync',{}).get('local_dir')
         if source:
             import signing

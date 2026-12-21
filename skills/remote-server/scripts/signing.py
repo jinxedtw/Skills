@@ -1,12 +1,16 @@
-"""Local Android release keys. Never pass passwords in arguments or logs."""
+"""Remote-only generation, identical local copy. Never pass passwords in arguments or logs."""
+import base64
 import hashlib
+import json
+import shlex
 import os
 from pathlib import Path
 import re
 import subprocess as sp
 import tempfile
 
-from registry import require
+from registry import require, read, project_name
+from session import Session
 
 EXTENSIONS = {'.jks', '.keystore', '.p12', '.pfx', '.pkcs12'}
 
@@ -34,8 +38,8 @@ def has_key(root):
 def check(root, emit):
     if has_key(root):
         return True
-    emit(stage='confirm_sign', output_dir=str(root),
-         question='正式配置目录中未找到签名文件。是否在此目录生成新签名？已有应用请先找回原签名。')
+    emit(stage='confirm_sign', local_dir=str(root),
+         question='正式配置目录中未找到签名文件。是否在远程配置目录生成新签名并复制到此本地目录？已有应用请先找回原签名。')
     return False
 
 
@@ -51,37 +55,91 @@ def password():
     return value
 
 
-def generate(root, filename, alias):
-    require(re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_.-]{0,119}\.(?:jks|keystore)', filename, re.I),
-            'invalid_sign_filename')
-    require(re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}', alias), 'invalid_sign_alias')
-    dest = root/filename
-    require(not os.path.lexists(dest), 'sign_file_exists')
-    secret = password()
-    with tempfile.TemporaryDirectory(dir=root, prefix='.sign-') as temp:
-        key = Path(temp)/'new.jks'
-        args = ['-keystore', str(key), '-storetype', 'JKS', '-alias', alias]
-        result = sp.run(['keytool','-genkeypair',*args,'-keyalg','RSA','-keysize','3072',
-                         '-sigalg','SHA256withRSA','-validity','10000','-dname','CN=Android Release'],
-                        input=secret+b'\n'+secret+b'\n\n', capture_output=True, timeout=90)
-        require(result.returncode == 0 and key.is_file(), 'sign_keytool_failed')
-        key.chmod(0o600)
-        cert = sp.run(['keytool','-exportcert',*args], input=secret+b'\n',
-                      capture_output=True, timeout=30)
-        require(cert.returncode == 0 and cert.stdout, 'sign_verify_failed')
-        # Publish only a verified file, without ever replacing a concurrent writer.
-        os.link(key, dest)
-    return dict(path=str(dest), alias=alias, certificate_sha256=hashlib.sha256(cert.stdout).hexdigest())
+def request(ssh, params):
+    # The command contains static code only. No credentials in argv, logs or the registry.
+    worker = Path(__file__).with_name('server_sign.py').read_text()
+    cmd = '/usr/bin/python3 -I -c ' + shlex.quote(worker)
+    command = ('grep -qx ID=ubuntu /etc/os-release || exit 41\n'
+               'if [ "$(id -u)" = 0 ]; then exec ' + cmd + '; fi\nexec sudo -n -H ' + cmd)
+    result = ssh.run(command, json.dumps(params).encode(), timeout=150)
+    require(result.returncode == 0, 'remote_sign_connection_failed')
+    reply = json.loads(result.stdout)
+    require(isinstance(reply, dict), 'invalid_sign_response')
+    if 'error' in reply:
+        raise ValueError(reply['error'] if reply['error'] in (
+            'invalid_remote_sign_directory', 'remote_directory_changed', 'remote_key_changed',
+            'sign_file_exists', 'missing_remote_key', 'remote_keytool_missing',
+            'sign_keytool_failed', 'sign_verify_failed') else 'remote_sign_failed')
+    return reply
+
+
+def publish(dest, reply):
+    blob = base64.b64decode(reply['blob'], validate=True)
+    require(0 < len(blob) <= 1048576 and hashlib.sha256(blob).hexdigest() == reply['sha256'],
+            'sign_transfer_mismatch')
+    with tempfile.TemporaryDirectory(dir=dest.parent, prefix='.sign-') as temp:
+        path = Path(temp)/'verified.jks'
+        path.write_bytes(blob)
+        path.chmod(0o600)
+        require(hashlib.sha256(path.read_bytes()).hexdigest() == reply['sha256'], 'sign_copy_mismatch')
+        os.link(path, dest)
+    require(hashlib.sha256(dest.read_bytes()).hexdigest() == reply['sha256'], 'sign_copy_mismatch')
 
 
 def run(args, emit):
-    value = args.output_dir or args.directory
-    if not value:
-        emit(stage='need_parameters', missing=['output_dir'])
-        return
-    root = directory(value)
     if args.check_only:
+        require(not (args.output_dir or args.server or args.resume_sha256), 'invalid_arguments')
+        require(not (args.local_dir and args.project), 'invalid_arguments')
+        source = args.local_dir or args.project
+        if not source:
+            emit(stage='need_parameters', missing=['local_dir'])
+            return
+        root = directory(source)
         if check(root, emit):
-            emit(stage='sign_present', output_dir=str(root))
+            emit(stage='sign_present', local_dir=str(root))
         return
-    emit(stage='sign_created', **generate(root, args.filename, args.alias))
+    missing = [name for name in ('output_dir','local_dir') if not getattr(args,name)]
+    if not (args.project or args.server):
+        missing.append('project_or_server')
+    if missing:
+        emit(stage='need_parameters', missing=missing)
+        return
+    require(not (args.project and args.server), 'choose_one_sign_target')
+    remote = Path(args.output_dir)
+    require(remote.is_absolute() and remote != Path('/') and '..' not in remote.parts
+            and not re.search(r'[\x00-\x1f]', args.output_dir), 'invalid_remote_sign_directory')
+    require(re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_.-]{0,119}\.(?:jks|keystore)',args.filename,re.I),
+            'invalid_sign_filename')
+    require(re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}',args.alias),'invalid_sign_alias')
+    root = directory(args.local_dir)
+    dest = root/args.filename
+    require(not os.path.lexists(dest), 'local_sign_file_exists')
+    require(not args.file.expanduser().is_symlink(), 'unsafe_registry')
+    data = read(args.file.expanduser())[2]
+    sid = args.server
+    if args.project:
+        name = project_name(data,args.project)
+        sid = data['projects'].get(name,{}).get('server_id')
+    require(sid in data['servers'], 'unknown_sign_server')
+    server = data['servers'][sid]
+    info = dict(server=server['host'], remote_path=str(remote/args.filename), local_path=str(dest))
+    emit(stage='connecting', **info)
+    ssh = Session(args.file.expanduser(),sid)
+    require(ssh.server == server, 'server_changed')
+    params = dict(root=str(remote),filename=args.filename,alias=args.alias)
+    if args.resume_sha256:
+        require(re.fullmatch('[a-f0-9]{64}',args.resume_sha256),'invalid_sign_digest')
+        reply = request(ssh,dict(params,action='copy',resume=args.resume_sha256))
+        require(reply.get('sha256') == args.resume_sha256,'remote_key_changed')
+    else:
+        require(request(ssh,dict(params,action='probe')).get('ready') is True,'remote_not_ready')
+        reply = request(ssh,dict(params,action='generate',password=password().decode()))
+        require(re.fullmatch('[a-f0-9]{64}',reply['certificate_sha256']),'invalid_sign_response')
+        info.update(alias=args.alias,certificate_sha256=reply['certificate_sha256'])
+    require(re.fullmatch('[a-f0-9]{64}',reply['sha256']),'invalid_sign_response')
+    try:
+        publish(dest,reply)
+    except (OSError, KeyError, ValueError):
+        emit(stage='failed',reason='remote_created_copy_failed',sha256=reply['sha256'],**info)
+        return 1
+    emit(stage='sign_copied' if args.resume_sha256 else 'sign_created',sha256=reply['sha256'],**info)

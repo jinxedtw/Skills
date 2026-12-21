@@ -3,7 +3,7 @@ import json,os,tempfile,time
 from errors import HINTS
 
 STATES={'RUNNING':'connecting git_log starting browser await_browser stream_verified progress started',
-        'NEED_INPUT':'need_parameters review_inputs review_docs choose_directory existing_job review_config',
+        'NEED_INPUT':'need_parameters review_inputs review_docs choose_directory existing_job review_config review_sign',
         'NEED_CONFIRM':'confirm_upload confirm_download confirm_sign',
         'FAILED':'attention failed branch_conflict tracked_changes'}
 BY_STAGE={s:k for k,v in STATES.items() for s in v.split()}

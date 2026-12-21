@@ -1,10 +1,10 @@
 ---
 name: remote-server
 disable-model-invocation: true
-description: 手动远程 Android 打包上传 MEGA、模拟器检查、初始化、配置同步和本机签名生成。
+description: 手动远程 Android 打包上传 MEGA、模拟器检查、初始化、配置同步和远程签名生成。
 ---
 
-`sign <本机输出目录>` 生成 Android 签名，缺目录先问。收到正式配置目录先按 [签名说明](sign.md) 用 `sign --check-only <目录>` 检查。缺签名先询问，明确同意才生成，不自动上传。
+`sign <项目> --output-dir <远端配置目录> --local-dir <本机目录>` 按 [签名说明](sign.md) 只在远端生成并复制同一文件到本机，缺目录先问。config 比对两端签名，缺失或不一致须提醒。两端都缺先问是否生成，单端缺失优先恢复原件。
 
 仅执行明确命令。技能目录运行 `python3 -B scripts/remote.py pack <项目> --brief`，保留用户参数。仅对应渠道 Release，默认 AAB，明确要求才 APK。渠道冲突停。仅上传本轮产物到 MEGA。
 

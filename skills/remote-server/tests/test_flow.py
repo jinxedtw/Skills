@@ -22,6 +22,32 @@ class Test(unittest.TestCase):
         self.server=remote.read(self.file)[2]['servers']['s'];buf=io.StringIO()
         with patch.object(remote,'Session',return_value=self),contextlib.redirect_stdout(buf):remote.main(['config','demo','--file',str(self.file),*args])
         self.assertNotIn('excluded',buf.getvalue());return json.loads(buf.getvalue().splitlines()[-1])
+    def test_signature_comparison(self):
+        self.assertEqual(self.run_config()['signatures']['status'],'match')
+        local=self.local/'extra.jks';online=self.online/'extra.jks'
+        local.write_bytes(b'different')
+        r=self.run_config()
+        self.assertEqual(r['stage'],'review_sign')
+        self.assertEqual(r['signatures']['different'],['extra.jks'])
+        local.unlink()
+        self.assertEqual(self.run_config()['signatures']['missing_local'],['extra.jks'])
+        online.unlink()
+        self.assertEqual(self.run_config()['stage'],'confirm_sign')
+        self.assertEqual(self.run_config('--skip-sign')['signatures']['status'],'missing_both')
+        local.write_bytes(b'x')
+        self.assertEqual(self.run_config()['signatures']['missing_remote'],['extra.jks'])
+        online.touch()
+        self.assertEqual(self.run_config()['signatures']['invalid'],['extra.jks'])
+        self.assertEqual(local.read_bytes(),b'x')
+    def test_signature_change_after_confirmation(self):
+        self.run_config()
+        (self.local/'a.json').write_text('[]')
+        pending=self.run_config()
+        for folder in (self.local,self.online):
+            (folder/'extra.jks').write_bytes(b'new')
+        with self.assertRaisesRegex(ValueError,'candidate_changed'):
+            self.run_config('--upload',pending['digest'])
+        self.assertEqual((self.online/'a.json').read_text(),'{}')
     def test_sync(self):
         self.assertEqual(self.run_config()['stage'],'ready_to_edit')
         (self.local/'a.json').write_text('{"v":2}')

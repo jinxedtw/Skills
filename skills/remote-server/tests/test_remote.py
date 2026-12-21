@@ -295,7 +295,7 @@ class Flow(unittest.TestCase):
         remote.registry(self.path,'project','Demo',dict(config_sync=dict(local_dir=str(local.resolve()),files=['file'])))
         original=Fake.call
         def compare(session,action,**params):
-            if action=='config':return dict(files={},cleaned=0)
+            if action=='config':return dict(files={},cleaned=0,signatures=remote.config.signature_hashes(local.resolve()))
             return original(session,action,**params)
         with patch.object(Fake,'call',compare):self.assertEqual(self.invoke('配置','Demo')['differences'],['file'])
     def test_case_insensitive_project(self):

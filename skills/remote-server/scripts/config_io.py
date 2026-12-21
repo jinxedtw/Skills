@@ -17,12 +17,31 @@ def hashes(blobs):
     return {k:hashlib.sha256(v).hexdigest() for k,v in blobs.items()}
 
 
+def signature_hashes(root):
+    """Keys are compared separately and never included in config snapshots."""
+    ensure(root.is_dir() and root.resolve()==root and root!=Path('/'),'unsafe_config_path')
+    result={}
+    def fail(error):
+        raise error
+    for base,dirs,names in os.walk(root,onerror=fail):
+        dirs[:]=[d for d in dirs if d!='.git' and not (Path(base)/d).is_symlink()]
+        for name in names:
+            path=Path(base)/name
+            if path.suffix.lower() not in ('.jks','.keystore','.p12','.pfx','.pkcs12'):continue
+            ensure(not path.is_symlink() and path.is_file(),'unsafe_sign_file')
+            h=hashlib.sha256()
+            with path.open('rb') as f:
+                for block in iter(lambda:f.read(65536),b''):h.update(block)
+            result[str(path.relative_to(root))]=h.hexdigest() if path.stat().st_size else None
+    return result
+
+
 def files(root,scope):
     ensure(root.is_dir() and root.resolve()==root and root!=Path('/'),'unsafe_config_path')
     result={}
     for name in scope:
         path=safe(root,name)
-        ensure(not any(x.startswith('.') for x in Path(name).parts) and not re.search(r'password|passwd|secret|credential|\.(jks|keystore|zip|pem|p12|key|bak|swp)$|~$',name,re.I),'verify_config_scope')
+        ensure(not any(x.startswith('.') for x in Path(name).parts) and not re.search(r'password|passwd|secret|credential|\.(jks|keystore|zip|pem|p12|pfx|pkcs12|key|bak|swp)$|~$',name,re.I),'verify_config_scope')
         if path.exists():
             ensure(path.is_file() and path.stat().st_size<16777216,'invalid_config_file')
             result[name]=path.read_bytes()
@@ -95,8 +114,9 @@ def apply_files(root,scope,before,after,backups):
 
 def config_action(p,root):
     cleaned=clean_ds(root)
-    blobs=files(root,p['scope']);result=dict(cleaned=cleaned,files=hashes(blobs))
+    blobs=files(root,p['scope']);result=dict(cleaned=cleaned,files=hashes(blobs),signatures=signature_hashes(root))
     if p.get('operation'):
+        ensure(result['signatures']==p['expected_signatures'],'signatures_changed')
         ensure(result['files']==p['expected'],'baseline_changed')
         if p['operation']=='download':
             result['data']={k:base64.b64encode(v).decode() for k,v in blobs.items()}

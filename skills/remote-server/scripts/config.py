@@ -1,9 +1,21 @@
 import base64,hashlib,json,os
 from pathlib import Path
-from config_io import apply_files,files,hashes,snapshot
+from config_io import apply_files,files,hashes,snapshot,signature_hashes
 from registry import now,require
 from server_ops import clean_ds
 from status import event
+
+
+def signature_report(local,remote):
+    if not local and not remote:
+        return dict(status='missing_both',message='两端均缺少签名。是否在远程生成并同步同一份到本地？已有应用请先找回原签名。')
+    report=dict(missing_local=sorted(remote.keys()-local.keys()),
+                missing_remote=sorted(local.keys()-remote.keys()),
+                different=sorted(k for k in local.keys() & remote.keys() if local[k]!=remote[k]),
+                invalid=sorted(k for k in local.keys() | remote.keys() if local.get(k,'-') is None or remote.get(k,'-') is None))
+    if not any(report.values()):
+        return dict(status='match',files=sorted(local))
+    return dict(status='mismatch',message='签名缺失、为空或内容不一致，请核实原签名，勿重新生成或覆盖。',**report)
 
 
 def run(a,settings,target,ssh,registry):
@@ -20,6 +32,13 @@ def run(a,settings,target,ssh,registry):
         tree.append('  '*(len(f.relative_to(root).parts)-1)+f.name+('@' if f.is_symlink() else '/' if f.is_dir() else ''))
     diff=sorted(k for k in set(online)|set(offline) if online.get(k)!=offline.get(k))
     info=dict(local_dir=str(root),local_cleaned=cleaned,remote_cleaned=result['cleaned'],tree=tree,differences=diff)
+    local_keys=signature_hashes(root)
+    remote_keys=result['signatures']
+    report=signature_report(local_keys,remote_keys)
+    info.update(signatures=report,remote_dir=settings['remote_root'])
+    if report['status']!='match' and not a.skip_sign:
+        event(stage='confirm_sign' if report['status']=='missing_both' else 'review_sign',**info)
+        return
     def update(state,**extra):
         registry(a.file,'project',a.name,dict(config_sync=dict(status=state,last_compared_at=now(),**extra)))
     def baseline(blobs,**extra):
@@ -35,7 +54,7 @@ def run(a,settings,target,ssh,registry):
         manifest=Path(settings['baseline_manifest_file'])
         if base in manifest.resolve().parents:original=json.loads(manifest.read_text())
     direction='upload' if online==original else 'download'
-    ident=hashlib.sha256(json.dumps([a.name,ssh.server['host'],ssh.server.get('host_key_fingerprint'),target,str(root),direction,online,offline],sort_keys=True).encode()).hexdigest()
+    ident=hashlib.sha256(json.dumps([a.name,ssh.server['host'],ssh.server.get('host_key_fingerprint'),target,str(root),direction,online,offline,local_keys,remote_keys],sort_keys=True).encode()).hexdigest()
     if a.upload or a.download:
         require(settings.get('pending')==ident and getattr(a,direction)==ident,'candidate_changed')
     if direction=='upload':
@@ -50,6 +69,8 @@ def run(a,settings,target,ssh,registry):
         update('conflict' if direction=='download' else 'awaiting_upload_confirmation',pending=ident,candidate_dir=str(candidate))
         event(stage='confirm_'+direction,digest=ident,**info);return
     require(files(root,scope)==local,'candidate_changed')
+    require(signature_hashes(root)==local_keys,'signatures_changed')
+    params['expected_signatures']=remote_keys
     if direction=='download':
         r=ssh.call('config',operation='download',expected=online,**params)
         after={k:base64.b64decode(v,validate=True) for k,v in r['data'].items()}
@@ -63,6 +84,8 @@ def run(a,settings,target,ssh,registry):
         except Exception:
             update('upload_failed',pending=None);raise
         extra=dict(last_remote_backup_dir=r['backup'])
-    require(ssh.call('config',**params)['files']==hashes(files(root,scope))==hashes(after),'verify_config_write')
+    verified=ssh.call('config',**params)
+    require(verified['signatures']==remote_keys and signature_hashes(root)==local_keys,'signatures_changed')
+    require(verified['files']==hashes(files(root,scope))==hashes(after),'verify_config_write')
     baseline(after,last_synced_at=now(),**extra)
-    event(stage='synced',direction=direction,files=diff)
+    event(stage='synced',direction=direction,files=diff,signatures=report)
