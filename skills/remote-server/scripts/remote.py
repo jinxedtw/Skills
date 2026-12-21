@@ -21,7 +21,7 @@ from session import Session
 import config
 
 HERE=Path(__file__).resolve().parent
-MENU='列表 list · 历史 history · 初始化 init · 发包/打包 pack · 检查 check · 配置 config · 帮助 help'
+MENU='列表 list · 历史 history · 初始化 init · 发包/打包 pack · 检查 check · 配置 config · 签名 sign <输出目录> · 帮助 help'
 
 
 def registry(path,action,name=None,patch=None,*extra):
@@ -44,6 +44,17 @@ def parse(argv):
     words=normalize(argv)
     kind=words.pop(0)
     parser=Parser(prog='remote.py '+kind)
+    if kind=='sign':
+        parser.allow_abbrev=False
+        group=parser.add_mutually_exclusive_group()
+        group.add_argument('directory',nargs='?')
+        group.add_argument('--output-dir')
+        parser.add_argument('--filename',default='release.jks')
+        parser.add_argument('--alias',default='release')
+        parser.add_argument('--check-only',action='store_true')
+        return parser.parse_args(words,namespace=argparse.Namespace(kind=kind))
+    if kind in ('config','init'):
+        parser.add_argument('--skip-sign',action='store_true')
     parser.add_argument('name',nargs='?')
     parser.add_argument('--file',type=Path,default=BASE/'build-services.json')
     parser.add_argument('--limit',type=int,default=5)
@@ -99,6 +110,9 @@ def build_plan(a):
 def main(argv):
     os.umask(0o077)
     a=parse(argv)
+    if a.kind=='sign':
+        import signing
+        return signing.run(a,emit)
     if a.stats:
         path=status.path(a)
         emit(stage='stats',metrics=json.loads(path.read_text()) if path.is_file() else None)
@@ -142,6 +156,11 @@ def execute(a):
     if inspecting:
         require(project.get('initialized'),'initialize_first')
         require(not any(getattr(a,k,None) for k in ('target','server','mode','directory','config_dir','repository','branch','docs','auth')),'invalid_arguments')
+    if kind in ('init','config') and not (a.skip_sign or a.plan or a.status):
+        source=project.get('config_sync',{}).get('local_dir')
+        if source:
+            import signing
+            if not signing.check(signing.directory(source),emit):return
     initial=None
     if kind=='init' or a.status or not project.get('initialized'):
         initial=initialize.run(a,data,project,emit,MENU)

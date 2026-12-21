@@ -3,7 +3,7 @@ import json
 import sys
 
 ALIASES = dict(列表='list', 历史='history', 初始化='init',
-               发包='pack', 打包='pack', 检查='check', 配置='config', 帮助='help')
+               发包='pack', 打包='pack', 检查='check', 配置='config', 签名='sign', 帮助='help')
 
 
 def normalize(tokens):

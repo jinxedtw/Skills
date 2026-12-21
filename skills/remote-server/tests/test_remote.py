@@ -291,6 +291,7 @@ class Flow(unittest.TestCase):
             self.assertEqual(self.invoke(*args,'--reviewed',token)['stage'],'installed')
     def test_config_compare(self):
         local=self.path.parent/'local';local.mkdir();(local/'file').write_text('data')
+        (local/'existing.jks').write_text('fixture')
         remote.registry(self.path,'project','Demo',dict(config_sync=dict(local_dir=str(local.resolve()),files=['file'])))
         original=Fake.call
         def compare(session,action,**params):

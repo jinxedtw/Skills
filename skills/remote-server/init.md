@@ -1,5 +1,7 @@
 # 初始化入口与状态
 
+用户指定正式配置目录后先按 [签名说明](sign.md) 检查，缺签名先询问，生成和上传分别确认。
+
 运行原命令，使用 scripts/remote.py 调用 initialize.py。常规成功只转述 initialized 的服务器、目录、配置、分支、提交、状态和耗时。独立 init 加一行菜单。init 项目 状态 或 --status 本地读最近一次尝试，started 只说明已开始，no_init_log 仅提供旧登记快照，不代表当前远端结果。--plan 仅读本地。
 
 - need_parameters 只问 missing。缺仓库自动弹出 Mac 安全输入框，禁止通过参数或聊天传带凭据的链接。已有服务器加 --server 登记ID，新服务器加 --target 用户@主机[:端口] --auth keychain 或 agent。密码只在本机原生弹窗填写。--mode existing 或 new 明确区分现有工程和新克隆。--repository 干净仓库地址、--config-dir 相对目录、--branch 实际分支用于补缺。保留原命令参数重试。
