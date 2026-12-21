@@ -1,0 +1,7 @@
+interface:
+  display_name: "Lottie 动画交付检查"
+  short_description: "检查 Lottie 内嵌图片尺寸、位图内存和缺失素材，给出修改建议"
+  default_prompt: "请用 $lottie-check 检查这批动画，列出超标图片和建议导出尺寸。"
+
+policy:
+  allow_implicit_invocation: true
