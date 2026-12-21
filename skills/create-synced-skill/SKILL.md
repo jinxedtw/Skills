@@ -2,15 +2,15 @@
 name: create-synced-skill
 description: >-
   按 Codex Agent Skill 规范新建或更新一个 skill，提交并推送到
-  https://github.com/jinxedtw/Android-Skills 的 skills/ 目录，再在本机
+  https://github.com/jinxedtw/Skills 的 skills/ 目录，再在本机
   ~/.codex/skills 安装。Use when the user invokes /create-synced-skill
-  or asks to create a skill and sync it to the Android-Skills GitHub repository.
+  or asks to create a skill and sync it to the jinxedtw/Skills GitHub repository.
 disable-model-invocation: true
 ---
 
 # 创建并同步 Skill
 
-把 skill 写进 `~/src/Android-Skills`（`origin` = `https://github.com/jinxedtw/Android-Skills.git`），推到 `main` 的 `skills/<name>/`。
+把 skill 写进本地 Skills 仓库（`origin` = `https://github.com/jinxedtw/Skills.git`），推到 `main` 的 `skills/<name>/`。
 
 ## 先问清
 
@@ -35,17 +35,26 @@ disable-model-invocation: true
 
 ## 落盘
 
-仓库不在时先克隆：
+优先使用 `~/src/Skills`，兼容旧目录，避免重复克隆。核对 origin 的拉取和推送地址，若与目标仓库不符则停止。后续命令沿用同一 shell 中的 `repo` 变量。
 
 ```bash
-mkdir -p ~/src
-git clone https://github.com/jinxedtw/Android-Skills.git ~/src/Android-Skills
+repo="$HOME/src/Skills"
+url="https://github.com/jinxedtw/Skills.git"
+if [ ! -e "$repo" ] && [ -e "$HOME/src/Android-Skills" ]; then
+  repo="$HOME/src/Android-Skills"
+fi
+if [ ! -e "$repo" ]; then
+  mkdir -p "$HOME/src" && git clone "$url" "$repo" || exit 1
+fi
+[ -e "$repo/.git" ] || exit 1
+[ "$(git -C "$repo" remote get-url origin)" = "$url" ] || exit 1
+[ "$(git -C "$repo" remote get-url --push --all origin)" = "$url" ] || exit 1
 ```
 
 文件写到：
 
 ```text
-~/src/Android-Skills/skills/<name>/SKILL.md
+$repo/skills/<name>/SKILL.md
 ```
 
 已有同名目录时就地更新，不要再套一层目录。
@@ -54,7 +63,7 @@ git clone https://github.com/jinxedtw/Android-Skills.git ~/src/Android-Skills
 
 ```bash
 mkdir -p ~/.codex/skills/<name>
-cp -R ~/src/Android-Skills/skills/<name>/. ~/.codex/skills/<name>/
+cp -R "$repo"/skills/<name>/. ~/.codex/skills/<name>/
 ```
 
 已有同名目录时就地更新。如果安装目录已经是指向该仓库 skill 目录的软链接，仓库更新即生效，跳过复制。
@@ -63,7 +72,7 @@ cp -R ~/src/Android-Skills/skills/<name>/. ~/.codex/skills/<name>/
 
 ## 推送
 
-在 `~/src/Android-Skills`：
+在 `$repo`：
 
 1. 看 `git status`、`git diff`、`git log -5 --oneline`
 2. 只 `git add skills/<name>`

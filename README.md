@@ -1,9 +1,9 @@
-# Android-Skills
+# Skills
 
 **只存放 Cursor / AI Agent 用的 Skill 文档**，不放工程源码、AAR、密钥或业务项目。
 
 ```
-Android-Skills/
+Skills/
 ├── README.md
 └── skills/
     └── <skill-name>/
