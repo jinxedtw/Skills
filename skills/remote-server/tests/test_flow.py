@@ -22,6 +22,98 @@ class Test(unittest.TestCase):
         self.server=remote.read(self.file)[2]['servers']['s'];buf=io.StringIO()
         with patch.object(remote,'Session',return_value=self),contextlib.redirect_stdout(buf):remote.main(['config','demo','--file',str(self.file),*args])
         self.assertNotIn('excluded',buf.getvalue());return json.loads(buf.getvalue().splitlines()[-1])
+    def test_config_history(self):
+        legacy='2026-12-22T09:26:32.008358+00:00'
+        remote.registry(self.file,'project','Demo',dict(config_sync=dict(last_synced_at=legacy)))
+        self.assertEqual(self.run_config('--brief')['last_synced_at'],'2026-12-22T17:26:32+08:00')
+        (self.local/'a.json').write_text('[1]')
+        pending=self.run_config('--brief')
+        self.assertEqual(pending['changes'],{'modify':['a.json']})
+        self.assertNotIn('tree',pending)
+        self.assertEqual(self.run_config('--history')['total'],1)
+        sent=self.run_config('--upload',pending['digest'])
+        (self.online/'a.json').write_text('[2]')
+        received=self.run_config('--download',self.run_config()['digest'])
+        self.run_config()
+        old=self.file.read_bytes()
+        with patch.object(self,'call',side_effect=AssertionError('unexpected SSH')):
+            history=self.run_config('--history','--limit','0')
+            self.assertEqual(self.run_config('--history','--limit','1')['history'],history['history'][:1])
+        self.assertEqual(old,self.file.read_bytes())
+        rows=history['history']
+        self.assertEqual([r['direction'] for r in rows],['download','upload','legacy'])
+        self.assertEqual([r['at'] for r in rows],[received['synced_at'],sent['synced_at'],'2026-12-22T17:26:32+08:00'])
+        self.assertEqual(rows[1]['changes'],pending['changes'])
+        self.assertNotIn('[1]',str(rows))
+        with self.assertRaisesRegex(ValueError,'invalid_arguments'):
+            self.run_config('--history','--upload',pending['digest'])
+
+    def test_replacement_review_and_history(self):
+        self.run_config()
+        (self.local/'a.json').unlink()
+        new=self.local/'adConfig.json'
+        new.write_text('{')
+        with self.assertRaisesRegex(ValueError,'invalid_json'):self.run_config('--brief')
+        new.write_text('{}')
+        p=self.run_config('--brief')
+        self.assertEqual(p['stage'],'review_config')
+        self.assertEqual(p['changes'],{'add':['adConfig.json'],'delete':['a.json']})
+        self.assertEqual(p['new_scope'],['adConfig.json'])
+        self.assertFalse((self.online/new.name).exists())
+        with self.assertRaisesRegex(ValueError,'candidate_changed'):self.run_config('--upload',p['digest'])
+        new.write_text('[1]')
+        with self.assertRaisesRegex(ValueError,'candidate_changed'):
+            self.run_config('--validated',p['digest'],'--upload',p['digest'])
+        self.assertEqual(self.run_config('--history')['total'],0)
+        p=self.run_config('--brief')
+        done=self.run_config('--validated',p['digest'],'--upload',p['digest'])
+        self.assertEqual(done['stage'],'synced')
+        self.assertFalse((self.online/'a.json').exists())
+        self.assertEqual((self.online/new.name).read_bytes(),new.read_bytes())
+        self.assertEqual(self.run_config('--history')['history'][0]['changes'],p['changes'])
+        self.assertEqual(self.run_config()['stage'],'ready_to_edit')
+
+    def test_explicit_setup(self):
+        remote.registry(self.file,'project','Demo',dict(config_sync=dict(local_dir=None,files=[])))
+        with self.assertRaisesRegex(ValueError,'config_setup'):self.run_config()
+        result=self.run_config('--local-dir',str(self.local),'--include','a.json')
+        self.assertEqual(result['stage'],'ready_to_edit')
+        with self.assertRaisesRegex(ValueError,'verify_config_scope'):
+            self.run_config('--local-dir',str(self.online))
+        with self.assertRaisesRegex(ValueError,'verify_config_scope'):
+            self.run_config('--include','extra.jks')
+        (self.local/'sub').mkdir()
+        (self.local/'sub/other.json').write_text('{}')
+        with self.assertRaisesRegex(ValueError,'config_scope_changed'):self.run_config()
+        self.assertEqual(self.run_config('--history')['total'],0)
+
+    def test_failed_transfer_and_retry(self):
+        self.run_config()
+        (self.local/'a.json').write_text('[3]')
+        p=self.run_config()
+        with patch.object(config_io,'apply_files',side_effect=ValueError('config_rolled_back')):
+            with self.assertRaisesRegex(ValueError,'config_rolled_back'):
+                self.run_config('--upload',p['digest'])
+        self.assertEqual(self.run_config('--history')['total'],0)
+        with self.assertRaisesRegex(ValueError,'candidate_changed'):
+            self.run_config('--upload',p['digest'])
+        p=self.run_config()
+        self.assertEqual(self.run_config('--upload',p['digest'])['stage'],'synced')
+        self.assertEqual(self.run_config('--history')['total'],1)
+        with self.assertRaisesRegex(ValueError,'candidate_changed'):
+            self.run_config('--upload',p['digest'])
+        self.assertEqual(self.run_config('--history')['total'],1)
+
+    def test_repository_identity(self):
+        identity=server_ops.origin_id
+        url='https://git.example.invalid/group/Repo'
+        for same in ['https://example:demo@git.example.invalid/group/Repo.git/',
+                     'git@git.example.invalid:group/Repo.git','ssh://git@git.example.invalid/group/Repo']:
+            self.assertEqual(identity(url),identity(same))
+        for other in [url.lower(),url+'2',url.replace('git.','other.'),url.replace('/group',':444/group')]:
+            self.assertNotEqual(identity(url),identity(other))
+        with self.assertRaisesRegex(ValueError,'invalid_origin'):identity(url+'?x=1')
+
     def test_signature_comparison(self):
         self.assertEqual(self.run_config()['signatures']['status'],'match')
         local=self.local/'extra.jks';online=self.online/'extra.jks'

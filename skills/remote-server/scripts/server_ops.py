@@ -10,6 +10,7 @@ import subprocess as sp
 import sys
 import time
 import zipfile
+from urllib.parse import urlsplit
 
 
 def need(value, code):
@@ -72,8 +73,13 @@ def fingerprint():
     return h.hexdigest()
 
 
-def repo(url):
-    return re.sub(r'\.git$','',re.sub(r'^(https://(?:[^/]+@)?|ssh://git@|git@)github\.com[:/]','',url.rstrip('/'))).lower()
+def origin_id(value):
+    if value.startswith('git@'):
+        value='ssh://'+value.replace(':','/',1)
+    url=urlsplit(value)
+    need(url.scheme in ('https','ssh') and url.hostname and not url.query and not url.fragment,'invalid_origin')
+    path=re.sub(r'\.git$','',url.path.rstrip('/'))
+    return url.hostname,url.port,path.lower() if url.hostname=='github.com' else path
 
 
 def project(p):
@@ -81,7 +87,7 @@ def project(p):
     need(root.is_absolute() and root.resolve()==root,'invalid_checkout')
     os.chdir(root)
     need(command('git','rev-parse','--show-toplevel')==str(root),'invalid_checkout')
-    need(repo(command('git','remote','get-url','origin'))==repo(p['repository']),'wrong_origin')
+    need(origin_id(command('git','remote','get-url','origin'))==origin_id(p['repository']),'wrong_origin')
     branch=command('git','branch','--show-current')
     need(branch and branch==p['branch'] and command('git','rev-parse','--abbrev-ref','@{u}')=='origin/'+branch,'verify_branch')
     return root

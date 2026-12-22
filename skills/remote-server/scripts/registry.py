@@ -135,6 +135,15 @@ def check_credentials(value):
             check_credentials(child)
 
 
+def config_history(settings):
+    # Older registries kept only one timestamp. Never infer direction from backup paths.
+    rows = settings.get('history', [])
+    last = settings.get('last_synced_at')
+    if last and not rows:
+        return [dict(at=last, direction='legacy')]
+    return rows
+
+
 def update(data, args):
     if args.action == 'migrate':
         return {'schema_version': 2, 'servers': len(data['servers']), 'jobs': len(data['jobs'])}
@@ -159,6 +168,13 @@ def update(data, args):
             require(patch['server_id'] in data['servers'], 'unknown server')
             if p.get('server_id') != patch['server_id']:
                 p['initialized'] = False
+        # Append under the same lock and atomic replacement as the verified baseline.
+        sync = patch.get('config_sync', {})
+        entry = sync.pop('sync_entry', None)
+        if entry is not None:
+            require(entry['at'] == sync['last_synced_at'] and
+                    entry['direction'] in ('upload','download'), 'invalid sync entry')
+            sync['history'] = config_history(p.get('config_sync', {})) + [entry]
         merge(p, patch)
     elif args.action == 'begin':
         p = data['projects'][name]

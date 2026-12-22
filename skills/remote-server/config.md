@@ -2,7 +2,10 @@
 
 每次 config 直接比较两端签名，简报 signatures 结果。confirm_sign 表示两端都缺，询问是否按 [签名说明](sign.md) 在远端生成并同步本机。review_sign 要列出缺失侧、相对路径、空文件及内容不一致项，先找回原签名，不自动覆盖。用户明确跳过本次签名处理才用 --skip-sign 继续普通配置同步。
 
-首次按下方规则核实并登记目录和 files。config 命令返回目录树、清理数和差异文件，按原样展示文件名，不显示值。ready_to_edit 后等待用户自行编辑，改完重跑。confirm_download 表示线上覆盖本地，confirm_upload 表示上传修改。分别预览受影响文件、删除项和备份，只有明确同意才加 --download 摘要 或 --upload 摘要。review_config 时先按 [同步规则](config-sync.md) 核对非 JSON 格式、实际引用和增删范围，核实后加 --validated 摘要，保留此参数再进行确认。摘要变化重新确认。清单外文件或异常先核实范围，不绕过确认或自动扩大范围。synced 才视为同步完成。
+- 首次核实用户指定的绝对目录和构建引用，直接用 `config <项目> --local-dir <路径> --include AppConfig.kt --include data/adConfig.json`，按实际文件逐一追加 --include。登记仅在比对时执行，已存在的来源不能直接切换。签名单独校验，禁止纳入 --include。
+- `config <项目> --brief` 在有差异且签名一致时只展示增改删、签名、非零清理数和上次同步时间。按 changes 的 add、modify、delete 原样列出相对路径，说明目标、备份和签名排除范围。其它情况或省略 --brief 时按下方规则展示目录树。ready_to_edit 等用户自行编辑，改完再运行。
+- 已纳管 JSON 同目录的新 JSON 仅作候选，核对 new_scope 和实际引用。review_config 没有摘要表示两端一致但有新增范围，核实后用 --include 逐项登记。有摘要时按 [同步规则](config-sync.md) 审核非 JSON、增删与实际引用，给用户预览并等明确确认，随后直接用 `--validated <摘要> --upload <同一摘要>`，无需中间再连一次。其它清单外文件先核实。confirm_upload 或 confirm_download 须先预览和确认，分别使用 --upload 或 --download 加本轮摘要。摘要变化重新确认。
+- 只有 synced 表示成功，报告 synced_at 和备份位置。离线查询 `config <项目> --history` 默认最近 5 次，--limit 0 全部。成功上传、下载经双方复核后才与基线一起原子写入项目 config_sync.history，含 UTC 完成时间、方向和增改删相对路径。显示北京时间，legacy 仅代表旧版保留的最后一次时间。比较、确认、失败不计入成功历史。
 
 ## 7. config：本地配置编辑与线上同步
 

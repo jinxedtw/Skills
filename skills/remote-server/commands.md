@@ -5,7 +5,7 @@
 - `sign <项目> --output-dir <远端目录> --local-dir <本机目录>` 按 [签名说明](sign.md) 在服务器生成 JKS 并复制到本机。
 - `pack` 只打对应渠道正式 Release，默认 AAB，明确指定 APK 才改。拒绝 Debug、测试包和旧测试任务续查。渠道、任务、输出冲突或不明时停下核实。只上传本轮产物到 MEGA，项目钩子优先。
 - `check` 可选 Debug/Release，缺项才问。与 pack 共用服务器正式配置、签名和原包名。默认追加 `--isolated`，同一进程独立 Playwright 验证公网设备流，不接管桌面或用户 Chrome，不截图、点按、上传 MEGA、卸载或启动应用。显式要求可见标签页才按 [check.md](check.md) 交互。简报版本、环境、安装结果、公网链接和实际警告。
-- `init` 验证更新，追加 状态 查摘要。初始化后自动续接原命令。仅 help 和独立 init 成功展示菜单。`config` 先读 [config.md](config.md) 首段。`list` 本地列表，`history` 默认 5 条，链接未复验。
+- `init` 验证更新，追加 状态 查摘要。初始化后自动续接原命令。仅 help 和独立 init 成功展示菜单。`config` 默认 --brief，--history 离线查同步时间，首次登记或异常看 [config.md](config.md)。`list` 本地列表，`history` 默认 5 条，链接未复验。
 
 断线或 existing_job 按 [jobs.md](jobs.md) 续查原任务，沿用产物类型，禁止重复启动。review_inputs 按 [execution.md](execution.md) 审核，不盲传摘要。NEED_CONFIRM 列明动作和文件，等用户明确同意。失败简报原因，按需读 [初始化](init.md)、[认证](keychain.md)、[发包](pack.md)、[装包](check.md)、[上传](mega.md)。仅服务器不可达时提示去 服务器管理控制台 开机。
 

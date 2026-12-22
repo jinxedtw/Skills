@@ -63,7 +63,12 @@ def parse(argv):
     parser.add_argument('--limit',type=int,default=5)
     parser.add_argument('--stats',action='store_true')
     if kind=='config':
+        parser.allow_abbrev=False
         parser.add_argument('--validated')
+        parser.add_argument('--brief',action='store_true')
+        parser.add_argument('--history',action='store_true',help='local sync times, --limit 0 for all')
+        parser.add_argument('--local-dir')
+        parser.add_argument('--include',action='append',default=[],metavar='RELATIVE_FILE')
         g=parser.add_mutually_exclusive_group()
         for action in ('upload','download'):g.add_argument('--'+action)
     if kind in ('init','pack','check','config'):initialize.arguments(parser)
@@ -85,6 +90,8 @@ def parse(argv):
     aliases={'正式包':'--release','测试包':'--debug','APK':'--apk','AAB':'--aab','apk':'--apk','aab':'--aab','无渠道':'--channel='}
     if kind=='init' and words[1:2]==['状态']:words[1]='--status'
     args=parser.parse_args([aliases.get(w,w.replace('渠道=','--channel=',1) if w.startswith('渠道=') else w) for w in words])
+    if kind=='config' and (args.upload or args.download):
+        require(not (args.local_dir or args.include),'invalid_arguments')
     if getattr(args,'preflight',False):
         require(not (args.resume or args.reviewed or args.plan or args.stats or args.status),'invalid_arguments')
     if args.channel:
@@ -116,6 +123,13 @@ def main(argv):
     if a.kind=='sign':
         import signing
         return signing.run(a,emit)
+    if a.kind=='config' and a.history:
+        require(a.limit>=0 and not (a.upload or a.download or a.validated or a.local_dir or a.include
+                or a.stats or a.status or a.plan or a.skip_sign),'invalid_arguments')
+        data=read(a.file)[2]
+        name=project_name(data,a.name)
+        require(name in data['projects'],'unknown project')
+        return config.history(name,data['projects'][name].get('config_sync',{}),a.limit)
     if a.stats:
         path=status.path(a)
         emit(stage='stats',metrics=json.loads(path.read_text()) if path.is_file() else None)
@@ -186,7 +200,7 @@ def execute(a):
     if build:
         require(project.get('build',{}).get('sdk_dir'),'sdk_setup')
     if kind=='config':
-        require(settings.get('local_dir'),'config_setup')
+        settings=config.prepare(a,settings)
     if kind=='check':
         require(all(server.get('review',{}).get(k) for k in 'web_container android_container web_port adb_port apk_dir data_dir serial allowed_source_ip'.split()),'device_setup')
     active=[k for k,v in data['jobs'].items() if v['project'].casefold()==a.name.casefold() and v['status']=='running']

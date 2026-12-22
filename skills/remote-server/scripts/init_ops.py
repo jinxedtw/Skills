@@ -1,16 +1,4 @@
 """Remote init payload, loaded together with server_ops.py."""
-from urllib.parse import urlsplit
-
-
-def origin_id(value):
-    if value.startswith('git@'):
-        value='ssh://'+value.replace(':','/',1)
-    url=urlsplit(value)
-    need(url.scheme in ('https','ssh') and url.hostname and not url.query and not url.fragment,'invalid_origin')
-    path=re.sub(r'\.git$','',url.path.rstrip('/'))
-    return url.hostname,url.port,path.lower() if url.hostname=='github.com' else path
-
-
 def checkout_info(path,expected):
     need(path.resolve()==path and path.is_dir() and (path/'.git').exists(),'invalid_checkout')
     def git(*args):
