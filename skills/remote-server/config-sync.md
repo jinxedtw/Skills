@@ -2,7 +2,7 @@
 
 ## 路径与范围
 
-只使用用户明确指定且仍有效的本机绝对路径。没有该路径时先请用户指定，不能从开发工程、远端目录名或上次上传记录推断来源。此规则同样适用于初始化补传。配置范围包括构建配置源码（如 `AppConfig.kt`）和配置数据目录。假设 ExampleApp 的线上根目录为 `/path/to/ExampleApp/buildSrc/src/main/kotlin/com/example/config`，本地映射保持 `AppConfig.kt`、`data/*.json` 等相对结构。
+只使用用户明确指定且仍有效的本机绝对路径。没有该路径时先请用户指定，不能从开发工程、远端目录名或上次上传记录推断来源。此规则同样适用于初始化补传。配置范围包括构建配置源码（如 `AppConfig.kt`）和配置数据目录。ExampleApp 的线上根目录为 `/path/to/ExampleApp/buildSrc/src/main/kotlin/com/example/config`，本地映射保持 `AppConfig.kt`、`data/*.json` 等相对结构。
 
 `.DS_Store`、编辑器临时文件、备份文件、Git 元数据不属于配置，不参与比较或同步。签名（.jks、.keystore、.p12、.pfx、.pkcs12）独立按相对路径和文件 SHA-256 比较，报告缺失侧、空文件和不一致项，不纳入普通配置同步或快照。独立密码、ZIP 等额外文件仅列名称，不自动上传或删除；双方的实际配置文本文件清单必须一致。链接只能解析到用户确认的项目/本地范围内，不跟随外部链接。
 

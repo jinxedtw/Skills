@@ -15,6 +15,7 @@ HINTS={
  'browser_launch':'检查隔离 Chrome 或 Chromium 是否可启动',
  'browser_source':'请核实本次浏览器出口与已允许的来源，不扩大访问范围',
  'browser_device':'核对公网地址、设备编号和 MSE 设备流入口',
+ 'browser_resolution':'实际视频流分辨率过低，检查编码设置与内置 fit，不重建正常容器',
  'browser_stream':'未确认实时视频或控制连接，已阻止安装',
  'check_binder':'检查当前内核的 binder_linux 模块，无需重启正常容器',
  'verify_device_images':'核对已有容器镜像 ID 和挂载后再恢复',

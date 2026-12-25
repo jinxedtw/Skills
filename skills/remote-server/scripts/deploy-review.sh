@@ -7,15 +7,22 @@ source /etc/os-release
 [[ ${ID:-} == ubuntu ]] || { echo '只支持 Ubuntu' >&2; exit 1; }
 : "${PUBLIC_HOST:?请设置已确认的 SSH 目标 PUBLIC_HOST}"
 WEB_PORT=${WEB_PORT:-8000}
-ADB_PORT=${ADB_PORT:-5555}
+ADB_PORT=${ADB_PORT:-5556}
 WEB_BIND=${WEB_BIND:-127.0.0.1}
 WEB_CONTAINER=${WEB_CONTAINER:-ws-scrcpy}
-ANDROID_CONTAINER=${ANDROID_CONTAINER:-redroid11}
+ANDROID_CONTAINER=${ANDROID_CONTAINER:-redroid16}
 REVIEW_NETWORK=${REVIEW_NETWORK:-remote-review}
 APK_DIR=${APK_DIR:-/home/ubuntu/apk}
-DATA_DIR=${DATA_DIR:-/var/lib/remote-server/redroid11}
+DATA_DIR=${DATA_DIR:-/var/lib/remote-server/$ANDROID_CONTAINER}
 WEB_IMAGE=${WEB_IMAGE:-scavin/ws-scrcpy}
-ANDROID_IMAGE=${ANDROID_IMAGE:-redroid/redroid:11.0.0-latest}
+ANDROID_IMAGE=${ANDROID_IMAGE:-redroid/redroid:16.0.0-latest}
+SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+ANDROID_WIDTH=${ANDROID_WIDTH:-1080}
+ANDROID_HEIGHT=${ANDROID_HEIGHT:-2400}
+ANDROID_DPI=${ANDROID_DPI:-420}
+for value in "$ANDROID_WIDTH" "$ANDROID_HEIGHT" "$ANDROID_DPI"; do
+  [[ $value =~ ^[1-9][0-9]{1,4}$ ]] || { echo '显示参数无效' >&2; exit 1; }
+done
 [[ $PUBLIC_HOST =~ ^[a-zA-Z0-9.-]+$ ]] || { echo 'PUBLIC_HOST 格式无效' >&2; exit 1; }
 for port in "$WEB_PORT" "$ADB_PORT"; do
   [[ $port =~ ^[0-9]{1,5}$ ]] && ((10#$port >= 1 && 10#$port <= 65535)) || { echo '端口无效' >&2; exit 1; }
@@ -27,7 +34,7 @@ done
 [[ $WEB_BIND == 127.0.0.1 || ${PUBLIC_ACCESS_CONFIGURED:-no} == yes ]] || {
   echo '非回环网页绑定前，须先配置认证代理或允许来源限制，再设置 PUBLIC_ACCESS_CONFIGURED=yes' >&2; exit 1;
 }
-for cmd in docker curl timeout ss; do
+for cmd in docker curl timeout ss python3; do
   command -v "$cmd" >/dev/null || { echo "缺少依赖 $cmd；参见 review.md" >&2; exit 1; }
 done
 docker info >/dev/null
@@ -37,6 +44,12 @@ if [[ ! -e /dev/binder && ! -e /dev/binderfs/binder ]]; then
     echo 'binder 模块不可用；停止部署，请检查匹配当前内核的模块' >&2; exit 1;
   }
 fi
+# Android 16 profile needs ashmem as well as binder. Never change/reboot kernels here.
+modprobe ashmem_linux || { echo 'Android 16 需要 ashmem；请先准备兼容内核，保留现有容器与数据' >&2; exit 1; }
+# Persist only this profile's module loading; do not overwrite site-specific files.
+mkdir -p /etc/modules-load.d /etc/modprobe.d
+[[ -e /etc/modules-load.d/remote-server-emulator.conf ]] || printf 'binder_linux\nashmem_linux\n' > /etc/modules-load.d/remote-server-emulator.conf
+[[ -e /etc/modprobe.d/remote-server-emulator.conf ]] || printf 'options binder_linux devices=binder,hwbinder,vndbinder\n' > /etc/modprobe.d/remote-server-emulator.conf
 exists() { docker container inspect "$1" >/dev/null 2>&1; }
 check_port() {
   if ss -H -ltn "sport = :$1" | read -r _; then
@@ -46,7 +59,7 @@ check_port() {
 check_image() {
   local image
   image=$(docker inspect -f '{{.Config.Image}}' "$1")
-  [[ $image == "$2" ]] || { echo "已有容器 $1 镜像为 $image；与目标不符，不覆盖" >&2; exit 1; }
+  [[ $image == "$2" || ( "$1" == "$ANDROID_CONTAINER" && "$2" == redroid/redroid:16.0.0-latest && "$image" == remote-server/redroid16-arm64:20261224 ) ]] || { echo "已有容器 $1 镜像为 $image；与目标不符，不覆盖" >&2; exit 1; }
 }
 configured_port() {
   docker inspect --type container -f "{{range index .HostConfig.PortBindings \"$2/tcp\"}}{{.HostIp}}:{{.HostPort}}{{println}}{{end}}" "$1"
@@ -82,9 +95,13 @@ if exists "$ANDROID_CONTAINER"; then
   [[ $mounts == "$DATA_DIR" ]] || { echo '已有 /data 挂载不符，请采用实际数据目录' >&2; exit 1; }
 else
   check_port "$ADB_PORT"
+  if [[ $ANDROID_IMAGE == redroid/redroid:16.0.0-latest ]]; then
+    python3 "$SCRIPT_DIR/prepare-nativebridge.py"
+    ANDROID_IMAGE=remote-server/redroid16-arm64:20261224
+  fi
 fi
 mkdir -p "$APK_DIR" "$DATA_DIR"
-if ! docker network inspect "$REVIEW_NETWORK" >/dev/null 2>&1; then
+if { ! exists "$WEB_CONTAINER" || ! exists "$ANDROID_CONTAINER"; } && ! docker network inspect "$REVIEW_NETWORK" >/dev/null 2>&1; then
   docker network create --label remote-server.review=true "$REVIEW_NETWORK" >/dev/null
 fi
 if ! exists "$WEB_CONTAINER"; then
@@ -95,15 +112,16 @@ fi
 if ! exists "$ANDROID_CONTAINER"; then
   docker run -d --name "$ANDROID_CONTAINER" --restart unless-stopped \
     --label remote-server.review=true --network "$REVIEW_NETWORK" --privileged \
-    -v "$DATA_DIR:/data" -p "127.0.0.1:$ADB_PORT:5555" "$ANDROID_IMAGE" >/dev/null
+    -v "$DATA_DIR:/data" -p "127.0.0.1:$ADB_PORT:5555" "$ANDROID_IMAGE" \
+    androidboot.redroid_width="$ANDROID_WIDTH" androidboot.redroid_height="$ANDROID_HEIGHT" \
+    androidboot.redroid_dpi="$ANDROID_DPI" androidboot.redroid_gpu_mode=guest >/dev/null
 fi
 for container in "$WEB_CONTAINER" "$ANDROID_CONTAINER"; do
   ensure_running "$container"
-  if [[ $(docker inspect -f '{{json .NetworkSettings.Networks}}' "$container") != *\""$REVIEW_NETWORK"\"* ]]; then
-    docker network connect "$REVIEW_NETWORK" "$container"
-  fi
 done
-serial="$ANDROID_CONTAINER:5555"
+python3 "$SCRIPT_DIR/configure-emulator-ui.py" "$WEB_CONTAINER"
+serial=${ADB_SERIAL:-$ANDROID_CONTAINER:5555}
+[[ $serial =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]*:[0-9]{1,5}$ ]] || { echo 'ADB_SERIAL 无效' >&2; exit 1; }
 ready=no
 deadline=$((SECONDS + 240))
 for ((attempt=0; attempt<90 && SECONDS<deadline; attempt++)); do
@@ -114,6 +132,10 @@ for ((attempt=0; attempt<90 && SECONDS<deadline; attempt++)); do
   sleep 2
 done
 [[ $ready == yes ]] || { echo '模拟器未在有限重试内启动，请检查容器日志；保留现有容器与数据' >&2; exit 1; }
+# Do not claim ARM support from properties alone: check both executable libraries.
+docker exec "$ANDROID_CONTAINER" sh -c 'test -s /system/lib64/libndk_translation.so && test -s /system/lib64/libberberis_exec_region.so && test -e /system/lib64/libnb.so' || {
+  echo 'ARM64 转译组件缺失；保留容器，请按 review.md 修复，不自动重建或清空数据' >&2; exit 1;
+}
 probe=$WEB_BIND
 [[ $probe == 0.0.0.0 ]] && probe=127.0.0.1
 ready=no

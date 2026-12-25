@@ -2,3 +2,6 @@
 *.iml
 .idea/
 *.log
+
+__pycache__/
+*.py[cod]

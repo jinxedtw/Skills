@@ -4,11 +4,13 @@
 
 ## check 模拟器准备
 
-本地运行 python3 scripts/registry.py check ExampleApp 读取目标和容器参数，替换为本次项目。验证连接后用 [preview.sh](scripts/preview.sh) 的 inspect 模式检查已有容器，按下文恢复或部署。设置核实过的 WEB_BIND、WEB_PORT、WEB_CONTAINER、ANDROID_CONTAINER 和 ADB_SERIAL，运行 bash preview.sh 验证本地就绪。正常流程用 check --isolated，只有用户明确要求可见标签页才按 check.md 使用交互模式。
+本地运行 python3 scripts/registry.py check ExampleApp 读取目标和容器参数，替换为本次项目。验证连接后用 [preview.sh](scripts/preview.sh) 的 inspect 模式检查已有容器，按下文恢复或部署。设置核实过的 WEB_BIND、WEB_PORT、WEB_CONTAINER、ANDROID_CONTAINER 和 ADB_SERIAL，运行 bash preview.sh 验证本地就绪。正常流程用 check --isolated，只有用户明确要求可见标签页才加 --interactive 并按 check.md 操作。
 
-## 旧版部署示例
+新部署使用 [Android 16 默认配置](emulator.md)，原 Android 11 流程仅作旧环境恢复参考。
 
-原实现：
+## 已核实的原脚本
+
+旧版部署流程（仅作恢复参考）：
 
 1. 缺少 Docker 时添加 Docker 官方 Ubuntu APT 源并安装 Docker。
 2. 创建 `/home/ubuntu/apk`，运行 `scavin/ws-scrcpy`，挂载 `/apk`，发布网页 8000。
@@ -41,7 +43,7 @@
 PUBLIC_HOST=192.0.2.1 bash /path/to/deploy-review.sh
 ```
 
-可覆盖：`WEB_PORT`（8000）、`ADB_PORT`（5555）、`WEB_BIND`（127.0.0.1）、`WEB_CONTAINER`（ws-scrcpy）、`ANDROID_CONTAINER`（redroid11）、`REVIEW_NETWORK`（remote-review）、`APK_DIR`（/home/ubuntu/apk）、`DATA_DIR`（/var/lib/remote-server/redroid11）、`WEB_IMAGE`、`ANDROID_IMAGE`。
+可覆盖：`WEB_PORT`（8000）、`ADB_PORT`（5556）、`WEB_BIND`（127.0.0.1）、`WEB_CONTAINER`（ws-scrcpy）、`ANDROID_CONTAINER`（redroid16）、`REVIEW_NETWORK`（remote-review）、`APK_DIR`（/home/ubuntu/apk）、`DATA_DIR`（/var/lib/remote-server/redroid16）、`WEB_IMAGE`、`ANDROID_IMAGE`。
 
 明确配置认证代理或允许来源限制后，才设置 `WEB_BIND=0.0.0.0 PUBLIC_ACCESS_CONFIGURED=yes`。此标志是执行者对已验证配置的声明，不会自动添加认证或配置防火墙。Docker 端口发布的限制应在实际生效的云安全组或 DOCKER-USER 等路径验证，不仅检查 UFW 文本规则。保留 SSH 通路，不清空现有规则。
 
@@ -79,7 +81,7 @@ docker exec ws-scrcpy adb -s redroid11:5555 install -r /apk/ACTUAL_APK.apk
 
 - 停止容器的 `docker ps` / `docker port` 可能没有端口信息，先读取 `docker inspect` 的 `HostConfig.PortBindings`、`Mounts` 和状态。`exited/created` 用 `docker start` 恢复；运行容器不重启。以现有挂载保存模拟器状态，不把示例数据目录套到旧容器上。
 - 加载 `binder_linux devices=binder,hwbinder,vndbinder` 后即使宿主 `/dev/binder` 未出现，也继续检查已加载模块参数、容器日志及 Android 启动状态；不能单凭设备节点缺失要求重装内核。
-- 增加 Docker 网络后，inspect/DNS 返回地址不代表 Android 实际拥有该 IPv4。若 `adb connect <容器名>:5555` 返回 `No route to host`，分别检查 ws-scrcpy/Redroid 的 `ip addr`、共享网络、路由和 Android 的 5555 监听。部分 Redroid 会清掉新增 `eth1` 的 IPv4，已有 `eth0` 网桥仍正常；可改用从本轮 inspect 和 Android 网卡共同核实的已有网桥 IP。用最终 serial 验证 `adb get-state`、`getprop sys.boot_completed`、网页发现，保存结果；不写死示例 `192.0.2.2:5555`。
+- 增加 Docker 网络后，inspect/DNS 返回地址不代表 Android 实际拥有该 IPv4。若 `adb connect <容器名>:5555` 返回 `No route to host`，分别检查 ws-scrcpy/Redroid 的 `ip addr`、共享网络、路由和 Android 的 5555 监听。部分 Redroid 会清掉新增 `eth1` 的 IPv4，已有 `eth0` 网桥仍正常；可改用从本轮 inspect 和 Android 网卡共同核实的已有网桥 IP。用最终 serial 验证 `adb get-state`、`getprop sys.boot_completed`、网页发现，保存结果；不写死示例 `192.0.2.1:5555`。
 - 旧容器可能将 8000 和 5555 同时发布到所有接口。启动前先备份实际防火墙规则，限制本服务控制端口：网页只允许已核实用户出口或已有认证代理；ADB 拒绝外部入口，保留内部容器/回环通信。按真实外网接口、DNAT 前目的端口和 IPv4/IPv6 路径核实规则顺序；不要只配 UFW、全局 flush 或重建容器来修改映射。
 - 可以从本次 `SSH_CONNECTION` 获取 SSH 客户端源地址；sudo 可能清除此变量，应在提权前通过受控参数传入。它只是候选出口，存在 VPN、代理或跳板时须核实浏览器出口，再限制对应来源。不得因拿不到地址开放任意来源；需要时仅补问用户出口地址。记录访问方式、允许来源与规则是否持久，网络变化/重启后重新检查，不不断堆积历史允许地址。
 - 在访问端用实际公网 URL 验证 HTTP 和网页设备控制，网页首页 200 不能代替设备画面验证。等待设备列表完成加载；短暂 `Unavailable` 时先有界重试。流入口可能通过新窗口打开，若同页只改变 hash 没有进入流，使用完整 hash URL 打开新页面或重新加载，确认 canvas/video 已出现真实 Android 画面；不要反复重启健康容器。

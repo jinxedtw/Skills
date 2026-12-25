@@ -11,6 +11,8 @@ import tempfile
 import uuid
 from urllib.parse import urlsplit
 
+_STDIN = object()
+
 
 def now():
     return dt.datetime.now(dt.timezone.utc).isoformat()
@@ -144,10 +146,10 @@ def config_history(settings):
     return rows
 
 
-def update(data, args):
+def update(data, args, patch=_STDIN):
     if args.action == 'migrate':
         return {'schema_version': 2, 'servers': len(data['servers']), 'jobs': len(data['jobs'])}
-    patch = json.load(sys.stdin)
+    patch = json.load(sys.stdin) if patch is _STDIN else patch
     require(isinstance(patch, dict), 'expected JSON object')
     check_credentials(patch)
     name = args.name
@@ -221,6 +223,11 @@ def main():
     parser.add_argument('name', nargs='?')
     parser.add_argument('--limit', type=int, default=10)
     args = parser.parse_args()
+    return operate(args)
+
+
+def operate(args, patch=_STDIN):
+    """CLI and in-process callers share the same validation, lock and atomic writes."""
     path = args.file.expanduser()
     require(not path.is_symlink() and args.limit >= 0, 'invalid path or limit')
     if args.action in ('list','history','check','plan'):
@@ -237,7 +244,7 @@ def main():
                 server = data['servers'][sid]
                 names = pick(server.get('review',{}),'web_container android_container web_port web_bind adb_port apk_dir data_dir network')
                 return dict(pick(server,'host port username'),server_id=sid,review=names)
-            request = json.load(sys.stdin)
+            request = json.load(sys.stdin) if patch is _STDIN else patch
             require(request.get('kind') in ('pack','check'), 'invalid kind')
             keys = 'module package_environment artifact_type channel channel_resolved'
             plan = pick(request.get('detected',{}),keys)
@@ -285,7 +292,7 @@ def main():
     with open(str(path)+'.lock','a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX)
         raw,version,data = read(path)
-        result = update(data,args)
+        result = update(data,args,patch)
         if args.action != 'migrate' or version != 2:
             write(path,raw,version,data)
         return result

@@ -1,5 +1,5 @@
 """Fetch on Mac only. A bundle contains the requested branch, never Git credentials."""
-import os,re,subprocess as sp,tempfile,time,uuid
+import fcntl,hashlib,os,re,stat,subprocess as sp,tempfile,time,uuid
 from pathlib import Path
 from connect import BASE
 from registry import require
@@ -48,7 +48,7 @@ def same_tip(url,branch,previous):
     return tip.splitlines()==[(previous+'\t'+ref).encode()]
 
 
-def bundle(folder,url,branch):
+def bundle(folder,url,branch,output=None):
     require(re.fullmatch(r'https://[\w.-]+(?::\d+)?/[\w./-]+',url) and '..' not in url.split('/'),'use_clean_repository')
     def git(*args):
         return sp.run(['/usr/bin/git','-c','credential.helper=','-c','credential.helper=osxkeychain','-c','credential.useHttpPath=true','-c','http.followRedirects=false',*args],cwd=folder,env=env(),capture_output=True,timeout=300)
@@ -59,11 +59,33 @@ def bundle(folder,url,branch):
         require(match,'verify_branch');branch=match[1].decode()
     ref='refs/heads/'+branch
     require(not git('check-ref-format',ref).returncode,'invalid_branch')
-    fetch('fetch','--no-tags',url,ref+':'+ref)
+    fetch('fetch','--no-tags',url,('+' if output else '')+ref+':'+ref)
     require(not git('symbolic-ref','HEAD',ref).returncode,'invalid_branch')
-    dest=Path(folder)/'branch.bundle'
+    dest=Path(output) if output else Path(folder)/'branch.bundle'
     require(not git('bundle','create',str(dest),ref,'HEAD').returncode,'bundle_failed')
     return dest,branch
+
+
+def cached_bundle(folder,url,branch):
+    """Reuse Mac Git objects; always fetch the live ref and produce a fresh full bundle."""
+    directory=BASE/'git-cache'
+    def private(path):
+        path.mkdir(mode=0o700,parents=True,exist_ok=True)
+        info=path.lstat()
+        require(stat.S_ISDIR(info.st_mode) and info.st_uid==os.getuid() and not info.st_mode & 0o077,'unsafe_git_cache')
+    private(directory)
+    tag=hashlib.sha256(url.encode()).hexdigest()
+    fd=os.open(directory/(tag+'.lock'),os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
+    with os.fdopen(fd,'a') as lock:
+        info=os.fstat(lock.fileno())
+        require(stat.S_ISREG(info.st_mode) and info.st_uid==os.getuid() and not info.st_mode & 0o077,'unsafe_git_cache')
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        repo=directory/tag
+        private(repo)
+        warm=(repo/'HEAD').is_file()
+        result=bundle(repo,url,branch,output=Path(folder)/'branch.bundle')
+        if warm:status.count('git_cache_reused')
+        return result
 
 
 def identity_fields(server):
@@ -93,7 +115,7 @@ def call(ssh,action,**p):
         except ValueError as exc:
             if str(exc)!='checkout_changed':raise
     with tempfile.TemporaryDirectory() as tmp:
-        file,branch=bundle(tmp,p['repository'],p.get('branch'))
+        file,branch=cached_bundle(tmp,p['repository'],p.get('branch'))
         refresh(ssh)
         key=uuid.uuid4().hex
         path='/root/.remote-build-jobs/'+key+'.bundle'

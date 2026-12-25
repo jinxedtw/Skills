@@ -29,6 +29,8 @@ class Flow(unittest.TestCase):
         tmp=tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup)
         self.path=Path(tmp.name)/'reg.json'
         Fake.calls=[];Fake.fingerprint='v1'
+        isolated=patch.object(remote,'verify_isolated')
+        self.isolated=isolated.start();self.addCleanup(isolated.stop)
         b=dict(module='app',channel_resolved=True,sdk_dir='/sdk',artifact_type='aab',delivery_type='zip',command=['sh','gradlew',':app:bundleRelease'],package_environment='production',upload=dict(owner='project',execution_user='root',remote_dir='/builds'),environment_commands={'test':['sh','gradlew',':app:assembleDebug']},verified_profile=dict(package='demo',certificate='a'*64))
         r=dict(web_container='web',android_container='android',web_port=8000,adb_port=5555,apk_dir='/apk',data_dir='/data',serial='demo:5555',allowed_source_ip='192.0.2.1')
         p=dict(build=b,server_id='s',initialized=True,project_dir='/project',last_sync={'branch':'main'},repository='https://example.invalid/a/b',config_sync=dict(remote_root='/project/config'))
@@ -48,19 +50,19 @@ class Flow(unittest.TestCase):
             self.assertEqual(len(logs),1)
             self.assertEqual((logs[0]['state'],logs[0]['branch'],logs[0]['git_log']),('RUNNING','main','aaaaaaa Test fixture'))
 
-    def test_sampleapp_flavor(self):
-        remote.registry(self.path,'project','Demo',dict(build=dict(apk_flavor='sample',environment_commands=dict(production=['sh','gradlew',':app:assembleSampleRelease']))))
-        self.assertEqual(self.invoke('check','Demo','正式包')['task'],':app:assembleSampleRelease')
+    def test_pdf33_flavor(self):
+        remote.registry(self.path,'project','Demo',dict(build=dict(apk_flavor='okqwe',environment_commands=dict(production=['sh','gradlew',':app:assembleOkqweRelease']))))
+        self.assertEqual(self.invoke('check','Demo','正式包')['task'],':app:assembleOkqweRelease')
 
     def test_all_pack_release_only(self):
         data=json.loads(self.path.read_text())
         data['projects']['Demo']['build']['package_environment']='test'
-        data['projects']['SampleApp']=data['projects']['Demo']
+        data['projects']['PDF33']=data['projects']['Demo']
         self.path.write_text(json.dumps(data))
-        for args in [('pack','sampleapp','测试包'),('发包','Demo','--debug'),('demo','打包','测试包','--plan')]:
+        for args in [('pack','pdf33','测试包'),('发包','Demo','--debug'),('demo','打包','测试包','--plan')]:
             with self.assertRaisesRegex(ValueError,'pack_release_only'):
                 self.invoke(*args)
-        for project in ('SampleApp','Demo'):
+        for project in ('PDF33','Demo'):
             self.assertEqual(self.invoke('pack',project,'--plan')['plan']['build_type'],'release')
         self.assertFalse(Fake.calls)
 
@@ -82,16 +84,16 @@ class Flow(unittest.TestCase):
 
     def test_mongo_bundle(self):
         folder=self.path.parent
-        (folder/'mongo.properties').write_text('flavor=sample\n')
+        (folder/'mongo.properties').write_text('flavor=okqwe\n')
         text='create(mongo.getProperty("flavor"))'
-        self.assertEqual(ops.pack_flavor(text,folder),'sample')
+        self.assertEqual(ops.pack_flavor(text,folder),'okqwe')
         project=json.loads(self.path.read_text())['projects']['Demo']
         b=project['build']
         b.pop('command')
         b.pop('channel_resolved')
-        b.update(packaging='mongo_bundle',apk_flavor='sample')
+        b.update(packaging='mongo_bundle',apk_flavor='okqwe')
         b['upload']['owner']='skill'
-        sync=dict(commit='a',fingerprint='x',config_sha256='y',has_flavors=True,configured_flavor='sample')
+        sync=dict(commit='a',fingerprint='x',config_sha256='y',has_flavors=True,configured_flavor='okqwe')
         plan=self.invoke('pack','Demo','--plan')['plan']
         plan.pop('channel_resolved',None)
         spec=remote.spec_for(project,plan,'pack',sync)
@@ -101,8 +103,8 @@ class Flow(unittest.TestCase):
         b['aab_heap_gb']='unsafe'
         with self.assertRaisesRegex(ValueError,'review_task_flags'):
             remote.spec_for(project,plan,'pack',sync)
-        self.assertEqual(spec['command'][2],':app:bundleSampleRelease')
-        self.assertEqual(spec['output'],'app/build/outputs/bundle/sampleRelease')
+        self.assertEqual(spec['command'][2],':app:bundleOkqweRelease')
+        self.assertEqual(spec['output'],'app/build/outputs/bundle/okqweRelease')
 
     def test_pack_channels(self):
         project=json.loads(self.path.read_text())['projects']['Demo']
@@ -142,7 +144,7 @@ class Flow(unittest.TestCase):
         self.assertFalse(Fake.calls)
 
     def test_isolated_check(self):
-        args=['检查','Demo','测试包','--isolated']
+        args=['检查','Demo','测试包']
         with patch.object(remote,'verify_isolated') as verify,patch.object(remote,'confirm_browser') as manual:
             token=self.invoke(*args)['digest']
             self.assertEqual(self.invoke(*args,'--reviewed',token)['stage'],'installed')
@@ -159,7 +161,7 @@ class Flow(unittest.TestCase):
     def test_check(self):
         self.assertEqual(self.invoke('检查','Demo')['stage'],'need_parameters')
         self.assertNotIn('sync',Fake.calls)
-        args=['check','Demo','测试包']
+        args=['check','Demo','测试包','--interactive']
         token=self.invoke(*args)['digest']
         with patch.object(remote,'confirm_browser',side_effect=ValueError('blocked')),self.assertRaises(ValueError):
             self.invoke(*args,'--reviewed',token)
@@ -257,7 +259,7 @@ class Flow(unittest.TestCase):
         self.invoke('列表');self.invoke('check','Demo','--debug','--plan')
         self.assertEqual(raw,self.path.read_bytes());self.assertFalse(Fake.calls)
     def test_resume_start(self):
-        args=['check','Demo','测试包']
+        args=['check','Demo','测试包','--interactive']
         token=self.invoke(*args)['digest']
         original=Fake.call
         def interrupted(session,action,**params):

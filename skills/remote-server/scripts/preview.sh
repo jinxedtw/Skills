@@ -2,7 +2,7 @@
 # Existing containers only. No start, network changes, APK or firewall operations.
 set -Eeuo pipefail
 web=${WEB_CONTAINER:-ws-scrcpy}
-android=${ANDROID_CONTAINER:-redroid11}
+android=${ANDROID_CONTAINER:-redroid16}
 for name in "$web" "$android"; do
   [[ $name =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]*$ ]] || exit 2
   timeout 10 docker inspect --type container -f '{{.Name}} {{.State.Status}} {{json .HostConfig.PortBindings}} {{range .Mounts}}{{.Source}}:{{.Destination}} {{end}}' "$name"

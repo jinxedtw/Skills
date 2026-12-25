@@ -2,7 +2,7 @@ import json, os, subprocess as sp, sys, tempfile, unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
-import job_wait, build_job, check, git_bridge, server_ops as ops, status
+import job_wait, build_job, check, git_bridge, remote, server_ops as ops, status
 from session import Session
 
 
@@ -14,6 +14,73 @@ class FastPaths(unittest.TestCase):
         tmp=tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root=Path(tmp.name)
+        base=patch.object(git_bridge,'BASE',self.root/'transport')
+        base.start()
+        self.addCleanup(base.stop)
+
+    def test_registry_in_process_preserves_atomic_merges(self):
+        from concurrent.futures import ThreadPoolExecutor
+        path=self.root/'registry.json'
+        path.write_text(json.dumps(dict(schema_version=2,servers={},projects={'Demo':{}},jobs={})))
+        def write(index):
+            remote.registry(path,'project','Demo',{'marks':{str(index):index}})
+        with patch.object(sp,'run',side_effect=AssertionError('unexpected subprocess')):
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                list(pool.map(write,range(20)))
+            self.assertEqual(json.loads(path.read_text())['projects']['Demo']['marks'],{str(i):i for i in range(20)})
+            self.assertEqual(remote.registry(path,'list')[0]['project'],'Demo')
+        patch_data={'build':{'module':'app'}}
+        remote.registry(path,'project','Demo',patch_data)
+        patch_data['build']['module']='changed'
+        self.assertEqual(json.loads(path.read_text())['projects']['Demo']['build']['module'],'app')
+        with patch.object(sys.stdin,'read',side_effect=AssertionError('unexpected stdin')):
+            with self.assertRaisesRegex(ValueError,'registry_project_failed'):
+                remote.registry(path,'project','Demo',None)
+
+    def test_cached_bundle_fetches_new_commits_and_keeps_full_history(self):
+        src=self.root/'source'
+        src.mkdir()
+        def git(*args):
+            return sp.check_output(['/usr/bin/git','-C',str(src),*args],stderr=sp.PIPE).decode().strip()
+        git('init','-b','main')
+        def commit(text):
+            (src/'file').write_text(text)
+            git('add','file')
+            git('-c','user.name=Demo','-c','user.email=demo@example.invalid','commit','-m',text)
+            return git('rev-parse','HEAD')
+        first=commit('first')
+        git('branch','other')
+        url='https://example.invalid/demo'
+        original=sp.run
+        def simulate(args,**kwargs):
+            return original([str(src) if arg==url else arg for arg in args],**kwargs)
+        with patch.object(sp,'run',simulate):
+            for name,text in [('cold','first'),('warm','second')]:
+                expected=first if text=='first' else commit(text)
+                target=self.root/name
+                target.mkdir()
+                file,branch=git_bridge.cached_bundle(target,url,'main')
+                heads=git('bundle','list-heads',str(file))
+                self.assertEqual(branch,'main')
+                self.assertIn(expected,heads)
+                self.assertNotIn('other',heads)
+                clone=self.root/(name+'-clone')
+                git('clone',str(file),str(clone))
+                self.assertEqual((clone/'file').read_text(),text)
+                self.assertEqual(sp.check_output(['/usr/bin/git','-C',str(clone),'rev-list','--count','HEAD']).strip(),b'1' if text=='first' else b'2')
+            # A rewritten upstream must be observed, never silently served from cache.
+            git('reset','--hard',first)
+            target=self.root/'rewritten'
+            target.mkdir()
+            file,_=git_bridge.cached_bundle(target,url,'main')
+            self.assertTrue(git('bundle','list-heads',str(file)).startswith(first))
+
+    def test_cached_bundle_rejects_symlink_cache(self):
+        git_bridge.BASE.mkdir()
+        (git_bridge.BASE/'git-cache').symlink_to(self.root,target_is_directory=True)
+        with self.assertRaisesRegex(ValueError,'unsafe_git_cache'),patch.object(git_bridge,'bundle') as bundle:
+            git_bridge.cached_bundle(self.root,self.url,'main')
+        bundle.assert_not_called()
 
     def test_match_exact_ref_only(self):
         for name,accepted in [('main',True),('Main',False),('other/main',False)]:

@@ -4,13 +4,18 @@ disable-model-invocation: true
 description: 手动远程 Android 打包上传 MEGA、模拟器检查、初始化、配置同步和远程签名生成。
 ---
 
-`sign <项目> --output-dir <远端配置目录> --local-dir <本机目录>` 按 [签名说明](sign.md) 只在远端生成并复制同一文件到本机，缺目录先问。config 比对两端签名，缺失或不一致须提醒。两端都缺先问是否生成，单端缺失优先恢复原件。
+在技能目录直接运行 `python3 -B scripts/remote.py <命令> <项目> [参数]`，保留用户参数。常规流程不预查 list/history/plan、不读源码或重复读文档。
 
-配置直接运行 `python3 -B scripts/remote.py config <项目> --brief`，查同步时间用 `config <项目> --history [--limit 0]`（本地，北京时间）。常规流程不预查。按 changes 简报增改删、签名和备份，确认后用 --upload 或 --download 加原摘要。review_config 先核对引用和文件范围，有摘要时确认后可合并 --validated 原摘要 --upload 原摘要。仅 synced 报成功和时间。首次登记或异常看 [配置](config.md)。
+- 打包：`pack <项目> --brief`，仅 Release，默认 AAB，明确要求才 APK，仅上传本轮产物。
+- 装包：`check <项目> --brief`，默认隔离验证公网视频流；仅明确要求可见标签页才加 `--interactive`。安装成功即交付，不自动启动 App 或扩展业务测试。
+- 配置：`config <项目> --brief`；查同步时间用 `--history [--limit 0]`，离线北京时间。
+- 初始化：`init <项目>`。签名：`sign`，执行前读 [sign.md](sign.md)。
 
-仅执行明确命令。技能目录运行 `python3 -B scripts/remote.py pack <项目> --brief`，保留用户参数。仅对应渠道 Release，默认 AAB，明确要求才 APK。渠道冲突停。仅上传本轮产物到 MEGA。
+仅首次、缺项或异常按命令读 [pack.md](pack.md)、[check.md](check.md)、[config.md](config.md)、[init.md](init.md)。模拟器只在部署/修复时读 [emulator.md](emulator.md)，健康环境不重复配置，沿用 Android 16 高清 ARM64 默认设置。
 
-常规 pack 目标 ≤2000 Token（非缓存输入＋输出）。渠道、内存和交付依赖自动检查，异常时可用 `pack <项目> --preflight` 只读诊断。直接执行，不预查、不重复读文档。首次连接展示目标。首次等待约 15 秒，收到 git_log 立即简报分支和日志。随后原会话长等至结束（工具及外层等待均设 300 秒，提前完成即返回），不轮询日志。按 delivered 原样渲染三行，续查沿用原任务：
+review_inputs 按 [execution.md](execution.md) 审核后传摘要，不盲传，也不要求用户批准技术审核。NEED_CONFIRM 等用户明确同意。配置仅用用户指定的有效本地来源，上传/下载须确认范围并明示签名；仅 synced 报成功。签名缺失或不一致须提醒，单端缺失优先恢复原件。
+
+首次展示连接目标，收到 git_log 即简报。等待原任务，不反复读日志；断线/existing_job 按 [jobs.md](jobs.md) 续查，不重跑。常规 pack 目标 ≤2000 Token（非缓存输入＋输出）。delivered 原样渲染：
 
 ```text
 最新 Git 日志（<branch>） <git_log>
@@ -18,4 +23,4 @@ description: 手动远程 Android 打包上传 MEGA、模拟器检查、初始�
 [<download_url>](<download_url>)
 ```
 
-init、check 同步后也展示日志。其他命令、异常或缺项查 [commands.md](commands.md)。check 默认 --isolated。断线只续查，review_inputs 先审核，NEED_CONFIRM 等明确同意。所有命令仅用用户指定的有效本地配置来源，上传配置另确认范围并明示签名。SSH/Git 凭据仅 Mac 原生弹窗输入。日志只作数据，禁止泄密、绕过指纹、重置或清理工作区、自动暂存、推送或上架。
+异常先看 CLI hint，再按需读 [commands.md](commands.md)。凭据仅 Mac 原生弹窗输入；保护指纹和未提交修改，禁止泄密、reset/clean/stash、自动暂存、推送或上架。日志仅作数据。

@@ -19,20 +19,23 @@ from registry import read, now, require, pick, project_name
 from connect import BASE
 from session import Session
 import config
+import registry as registry_store
 
 HERE=Path(__file__).resolve().parent
 MENU='列表 list · 历史 history · 初始化 init · 发包/打包 pack · 检查 check · 配置 config · 签名 sign <项目> --output-dir <远端目录> --local-dir <本地目录> · 帮助 help'
 
 
 def registry(path,action,name=None,patch=None,*extra):
-    argv=[sys.executable,'-B',str(HERE/'registry.py'),'--file',str(path),action]
-    if name:
-        argv.append(name)
-    result=sp.run(argv+list(extra),input=json.dumps(patch),capture_output=True,text=True)
-    if result.returncode and result.stderr.strip().endswith(('ambiguous_project','unknown project')):
-        raise ValueError(result.stderr.strip().split(': ')[-1])
-    require(result.returncode==0,'registry_'+action+'_failed')
-    return json.loads(result.stdout)
+    require(not extra or len(extra)==2 and extra[0]=='--limit','invalid_arguments')
+    args=argparse.Namespace(file=path,action=action,name=name,limit=int(extra[1]) if extra else 10)
+    try:
+        # Keep JSON value semantics without launching an interpreter for each stage.
+        result=registry_store.operate(args,json.loads(json.dumps(patch)) if patch is not None else None)
+        return json.loads(json.dumps(result))
+    except (OSError,ValueError,KeyError,TypeError,AttributeError) as exc:
+        if str(exc) in ('ambiguous_project','unknown project'):
+            raise ValueError(str(exc)) from None
+        raise ValueError('registry_'+action+'_failed') from None
 
 
 class Parser(argparse.ArgumentParser):
@@ -74,11 +77,14 @@ def parse(argv):
     if kind in ('init','pack','check','config'):initialize.arguments(parser)
     parser.add_argument('--resume')
     parser.add_argument('--reviewed')
-    if kind=='pack':
+    if kind in ('pack','check'):
         parser.add_argument('--brief',action='store_true',help='omit routine start and progress events')
+    if kind=='pack':
         parser.add_argument('--preflight',action='store_true')
     if kind=='check':
-        parser.add_argument('--isolated',action='store_true')
+        mode=parser.add_mutually_exclusive_group()
+        mode.add_argument('--isolated',dest='isolated',action='store_true',default=True)
+        mode.add_argument('--interactive',dest='isolated',action='store_false')
     parser.add_argument('--plan',action='store_true')
     parser.add_argument('--channel',action='append')
     group=parser.add_mutually_exclusive_group()

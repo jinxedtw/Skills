@@ -1,6 +1,6 @@
 // One fresh browser profile. No personal browser, screenshots, clicks or input.
 const { chromium } = require('playwright');
-const [url, serial, allowed] = process.argv.slice(2);
+const [url, serial, allowed, minWidth = 0, minHeight = 0] = process.argv.slice(2);
 let stage = 'browser_launch';
 async function verify() {
     const options = {headless:true, args:['--no-proxy-server']};
@@ -50,6 +50,19 @@ async function verify() {
                 v.currentTime > 0 && !v.error && v.getVideoPlaybackQuality().totalVideoFrames > 0;
         });
         if (!socket || socket.isClosed() || frames < 2 || new URL(stream.url()).origin !== target.origin) throw Error();
+        const dimensions = await stream.evaluate(() => {
+            const v = document.querySelector('video');
+            const r = v.getBoundingClientRect();
+            const canvas = v.parentElement.querySelector('canvas');
+            const t = canvas && canvas.getBoundingClientRect();
+            return {width: v.videoWidth, height: v.videoHeight,
+                display: {width: r.width, height: r.height, x: r.x, y: r.y},
+                touch: t && {width: t.width, height: t.height, x: t.x, y: t.y}};
+        });
+        console.error(JSON.stringify({stream: dimensions}));
+        if (dimensions.width < Number(minWidth) || dimensions.height < Number(minHeight)) {
+            stage = 'browser_resolution'; throw Error();
+        }
         console.log('verified');
     } finally {
         await browser.close();

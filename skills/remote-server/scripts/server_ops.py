@@ -249,7 +249,7 @@ def guard(p):
             rules=[line for line in command(tool,'-S',chain).splitlines() if line.startswith('-A ')][:2]
             for index,port in enumerate(p['ports']):
                 source='! -s '+p['source']+'/32 ' if index==0 and tool=='iptables' else ''
-                rule='-A %s %s-i %s -p tcp -m conntrack --ctorigdstport %d --ctdir ORIGINAL -m comment --comment remote-preview -j DROP'%(chain,source,iface,port)
+                rule='-A %s %s-i %s -p tcp -m conntrack --ctorigdstport %d --ctdir ORIGINAL -m comment --comment m366-preview -j DROP'%(chain,source,iface,port)
                 need(rule in rules,'inspect_firewall')
 
 

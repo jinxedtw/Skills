@@ -26,4 +26,4 @@ zip -e "$outputDir/$fileName.zip" "$fileName.aab"
 
 ## ExampleApp 已有实现
 
-示例项目 ExampleApp 的 AssemblePlugin 在 `bundleRelease` 后按 `ExampleApp-<versionName>-v<versionCode>-<YYYYMMDDHHmm>-release` 重命名 AAB，删除指定 map，以项目配置密码生成同基名 ZIP 并上传/导出。它属于已有完整实现，复用其当前输出目录，不强制使用示例目录 `6/`，不迁移已有产物或二次压缩。项目 hook 可能捕获异常或忽略 shell 中间命令失败，仍须独立验证本轮 ZIP 和远端文件；仅恢复失败环节。
+本轮已核实 ExampleApp 的 AssemblePlugin 在 `bundleRelease` 后按 `ExampleApp-<versionName>-v<versionCode>-<YYYYMMDDHHmm>-release` 重命名 AAB，删除指定 map，以项目配置密码生成同基名 ZIP 并上传/导出。它属于已有完整实现，复用其当前输出目录，不强制使用示例目录 `6/`，不迁移已有产物或二次压缩。项目 hook 可能捕获异常或忽略 shell 中间命令失败，仍须独立验证本轮 ZIP 和远端文件；仅恢复失败环节。

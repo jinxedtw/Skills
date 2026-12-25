@@ -41,7 +41,7 @@ def detect(name,base=None):
     result=dict(branch=git('branch','--show-current'))
     origin=git('remote','get-url','origin')
     if origin:result['repository']=clean_repo(origin)
-    configs=[d for d in ('env','config') if (root/d).is_dir() and not (root/d).is_symlink()]
+    configs=[d for d in ('env','config','buildSrc/src/main/kotlin/com/assemble/config') if (root/d).is_dir() and not (root/d).is_symlink()]
     if len(configs)==1:result['config_dir']=configs[0]
     return result
 

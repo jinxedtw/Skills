@@ -12,28 +12,28 @@ class ReleasePath(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root=Path(tmp.name).resolve()
         self.props=self.root/'mongo.properties'
-        self.props.write_text('flavor = sample\npackageId=com.example.fixture\nkeyName=test\nstorePwd=fixture\nkeystore=dummy.jks\n')
+        self.props.write_text('flavor = okqwe\npackageId=com.example.fixture\nkeyName=test\nstorePwd=fixture\nkeystore=dummy.jks\n')
         (self.root/'dummy.jks').touch()
         self.spec=dict(mongo_bundle=True,package_env_bundle=True,config=str(self.root),
-                       command=['sh','gradlew',':app:bundleSampleRelease','-Dorg.gradle.jvmargs=-Xmx5g -Dfile.encoding=UTF-8'],
+                       command=['sh','gradlew',':app:bundleOkqweRelease','-Dorg.gradle.jvmargs=-Xmx5g -Dfile.encoding=UTF-8'],
                        expected_package='com.example.fixture',expected_certificate=hashlib.sha256(b'public').hexdigest(),
-                       output=str(self.root/'build/outputs/bundle/sampleRelease'))
+                       output=str(self.root/'build/outputs/bundle/okqweRelease'))
         self.ops={'__name__':'payload'}
         exec((scripts/'server_ops.py').read_text()+'\n'+(scripts/'bundle_delivery.py').read_text(),self.ops)
 
     def test_channel_source_is_unambiguous(self):
         text='create(mongo.getProperty("flavor"))'
-        self.assertEqual(ops.pack_flavor(text,self.root),'sample')
+        self.assertEqual(ops.pack_flavor(text,self.root),'okqwe')
         with self.assertRaisesRegex(ValueError,'pack_channel_conflict'):
             ops.pack_flavor(text+' create(env.getProperty("flavor"))',self.root)
-        self.props.write_text('flavor=sample\nflavor=test')
+        self.props.write_text('flavor=okqwe\nflavor=test')
         with self.assertRaisesRegex(ValueError,'pack_channel_conflict'):
             ops.pack_flavor(text,self.root)
 
     def test_cert_before_gradle(self):
         with patch.object(sp,'run',return_value=sp.CompletedProcess([],0,b'public')) as run:
             result=self.ops['bundle_identity'](self.spec,self.root)
-            self.assertEqual(result[:2],('com.example.fixture','sample'))
+            self.assertEqual(result[:2],('com.example.fixture','okqwe'))
             self.assertNotIn('fixture',run.call_args.args[0])
             self.assertEqual(run.call_args.kwargs['input'],b'fixture\n')
             with self.assertRaisesRegex(ValueError,'verify_certificate'):
